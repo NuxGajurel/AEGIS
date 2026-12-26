@@ -1,6 +1,10 @@
 # AEGIS
 
-Act fast when a phone and SIM are stolen in Nepal. Citizens keep their SIM details, account list and ID copies off the phone, and institutions get a desk to handle the reports people choose to send.
+Three jobs, for people in Nepal:
+
+1. **Before you pay:** paste a message or link and see at once why it's a scam (`/check`, no account needed).
+2. **When "family" asks for money:** your trusted person asks through AEGIS whether it's really you.
+3. **When your phone is stolen:** one SOS button locks the thief out and tells the right people.
 
 **This is a prototype.** No government office, police unit, bank or mobile operator is connected.
 
@@ -56,6 +60,8 @@ On another host, use `npm run build` and `npm start` behind HTTPS. Set `TRUSTED_
 - **Sign-in:** scrypt password hashing, hashed session tokens, optional two-step sign-in (required for officials outside demo mode), single-use rescue codes. Nothing is sent by SMS.
 - **Permissions:** checked beside every read and write. Each desk sees only its own reports. No desk can browse documents.
 - **Requests:** strict content security policy with a new nonce per page, cross-site requests refused, attempt limits stored in the database.
+- **Checked messages:** read in the browser by `lib/scam.ts`. They are never sent to the server.
+- **Leaked passwords:** five characters of a SHA-1 hash go to Have I Been Pwned. If it can't be reached, joining and resetting still work.
 - **Photos:** decoded and re-encoded on the server, which removes location data and hidden content.
 - **Log:** citizens see each time an official opens their report or document.
 
@@ -63,6 +69,8 @@ On another host, use `npm run build` and `npm start` behind HTTPS. Set `TRUSTED_
 
 - The server holds the keys, so whoever runs it could decrypt data. Use a managed key service before handling real documents.
 - Without `SMTP_URL`, email addresses aren't confirmed and SOS sends no email. The recovery page offers Call and Text buttons instead.
+- The scam check is a list of written rules, tested on example messages we wrote. It misses new tricks and can be wrong.
+- Sharing a message into AEGIS needs the installed app on Android. It hasn't been tried on a real phone.
 - The blur check was tuned on generated samples, not real document photos. Try it on real ones and adjust `SHARPNESS_FLOOR` in `lib/photo-check.ts`.
 - The Nepali text needs review by a native speaker.
 - Before real use: an independent security test, legal review under Nepal's Individual Privacy Act, 2075, and signed agreements with each institution.

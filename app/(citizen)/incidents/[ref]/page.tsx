@@ -8,7 +8,9 @@ import { Sheet } from "@/components/sheet";
 import { StepBody } from "@/components/step-body";
 import { StepRunner } from "@/components/steps";
 import { Tracker, type Track } from "@/components/tracker";
+import { CopyText } from "@/components/copy-text";
 import { emailOf, nameOf, requireCitizen } from "@/lib/auth";
+import { complaint } from "@/lib/complaint";
 import { unseal } from "@/lib/crypto";
 import { CATEGORIES, OPERATORS, STATUS, when } from "@/lib/labels";
 import { Incident } from "@/lib/models";
@@ -41,7 +43,7 @@ export default async function IncidentPage({ params }: PageProps<"/incidents/[re
     if (phones.length) return <div className={box}>{phones.map((d) => <p key={String(d._id)}><span className="text-mute">{d.label}, IMEI</span><span className="block text-xl font-bold">{unseal(d.imeiEnc, `device:${d._id}:imei`)}</span></p>)}</div>;
     return null;
   };
-  const steps = stepsFor(incident.category).map((s) => {
+  const steps = stepsFor(incident.category, incident.steps.map((s) => s.key)).map((s) => {
     const st = state.get(s.key), note = unseal(st?.noteEnc, `${at}:step:${s.key}`);
     return { key: s.key, en: s.en, ne: s.ne, note: s.note, done: st?.doneAt ? `Done ${when(st.doneAt)}${note && `. ${note}`}` : undefined, body: <StepBody step={s} operator={operator}>{extra(s.key)}</StepBody> };
   });
@@ -71,6 +73,8 @@ export default async function IncidentPage({ params }: PageProps<"/incidents/[re
       <section className="no-print mb-12 max-w-xl"><h2 className="mb-4 text-[2rem]!">{closed ? "Closed" : sos ? (incident.status === "private" ? "SOS pressed" : "SOS sent") : "Report started"}</h2><Tracker items={tracks} /></section>
       <h2 className="no-print mb-4">What you still need to do</h2>
       <StepRunner steps={steps} incident={ref} locked={closed} />
+      {!sos && !closed && <section className="no-print mt-12 max-w-xl"><h2>Your police complaint, written</h2><p className="mt-2 mb-4 text-mute">Fill the empty brackets, then copy it. Nothing is sent for you.</p>
+        <CopyText label="Police complaint" text={complaint({ ref, name: nameOf(user), email: emailOf(user), what: CATEGORIES[incident.category], detail: unseal(incident.detailEnc, `${at}:detail`), started: when(incident.get("createdAt")), accounts: accounts("bank", "wallet").map((a) => a.name), done: steps.filter((s) => s.done).map((s) => s.en) })} /></section>}
       {incident.detailEnc && <p className="mt-10 max-w-xl whitespace-pre-line"><span className="text-mute">You wrote: </span>{unseal(incident.detailEnc, `${at}:detail`)}</p>}
 
       <div className="no-print mt-14 border-t border-line pt-6">

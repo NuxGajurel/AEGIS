@@ -19,10 +19,10 @@ export default async function Guide() {
     <main id="main" className="wrap flex-1 pt-8 pb-16 sm:pt-12"><article className="lg:grid lg:grid-cols-[14rem_1fr] lg:gap-x-14">
       <header className="pb-10 lg:col-start-2"><h1>What to do before, during and after your phone is stolen</h1>
         <p className="mt-5 text-lg text-mute">Try each part here first. Nothing on this page is saved or sent.</p></header>
-        <nav aria-label="On this page" className="mt-6 flex flex-wrap gap-x-6 lg:sticky lg:top-6 lg:col-start-1 lg:row-span-2 lg:row-start-1 lg:mt-2 lg:block lg:self-start">{[["ready", "Get ready"], ["photo", "Photograph your ID"], ["sos", "Press SOS"], ["counter", "At the counter"], ["back", "Get back in"]].map(([id, t]) => <a key={id} href={`#${id}`} className="link flex min-h-11 items-center">{t}</a>)}</nav><div className="lg:col-start-2">
+        <nav aria-label="On this page" className="mt-6 flex flex-wrap gap-x-6 lg:sticky lg:top-6 lg:col-start-1 lg:row-span-2 lg:row-start-1 lg:mt-2 lg:block lg:self-start">{[["ready", "Get ready"], ["photo", "Photograph your ID"], ["sos", "Press SOS"], ["counter", "At the counter"], ["money", "Fake messages"], ["back", "Get back in"]].map(([id, t]) => <a key={id} href={`#${id}`} className="link flex min-h-11 items-center">{t}</a>)}</nav><div className="lg:col-start-2">
 
       <Chapter id="ready" title="Get ready while you still have your phone" demo={<TryKit />}>
-        <p>After a theft you&apos;re asked for things that were on the phone. Your home page lays them out on a mat. Tap an empty place to fill it.</p>
+        <p>After a theft you&apos;re asked for things that were on the phone. Your home page lays them out in front of you. Tap an empty place to fill it.</p>
         <p>Then choose a trusted person. They get a private link that can press SOS for you, because you won&apos;t have a phone to press it on.</p>
       </Chapter>
       <Chapter id="photo" title="Photograph your ID so it can be read" demo={<PhotoGuide />}>
@@ -36,6 +36,10 @@ export default async function Guide() {
         <p className="mt-2">It can&apos;t block a SIM or freeze an account by itself. Only your operator and bank can, and none of them is connected yet, so the desks here are a demonstration. AEGIS always shows you the number to call. Call it.</p></section>
       <Chapter id="counter" title="Go to the counter prepared" demo={<CounterDemo />}>
         <p>Offices check you in person, and they should. Bring the original. You read out a code, the official compares you, the paper and your photo, and that photo gets a stamp.</p>
+      </Chapter>
+      <Chapter id="money" title="When a message asks for money">
+        <p>Paste it into <Link className="link" href="/check">Check</Link>. You see at once what is wrong with it. On Android, install AEGIS from the browser menu and it also appears when you tap <strong>Share</strong> in another app.</p>
+        <p>Your trusted person can also press <strong>Ask</strong> on their link. The question appears in your account, and saying yes needs your password, so a thief in your chat can&apos;t answer for you.</p>
       </Chapter>
       <Chapter id="back" title="Get back in without your phone">
         <p>Your password works on any device. Tick <strong>This isn&apos;t my device</strong> and it signs out after an hour.</p>

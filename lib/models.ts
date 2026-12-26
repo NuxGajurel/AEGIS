@@ -22,6 +22,8 @@ const userSchema = new Schema({
   // The trusted person, and what SOS may send without asking again.
   sos: { type: new Schema({ nameEnc: String, phoneEnc: String, emailEnc: String, tokenHash: String, tokenEnc: String, consentAt: Date }, { _id: false }), default: undefined },
   sosAt: Date,
+  // The trusted person got a request for money and asked whether it was really the owner.
+  ask: { type: new Schema({ at: Date, answer: { type: String, enum: ["yes", "no"] }, answeredAt: Date }, { _id: false }), default: undefined },
   sims: [{ operator: { type: String, enum: ["ntc", "ncell", "other"], required: true }, numberEnc: { type: String, required: true }, codeEnc: String, registeredWith: String }],
   devices: [{ label: { type: String, required: true }, imeiEnc: String }],
   accounts: [{ kind: { type: String, enum: ["email", "bank", "wallet", "government", "social", "other"], required: true }, name: { type: String, required: true }, loginEnc: String }],

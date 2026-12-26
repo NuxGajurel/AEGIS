@@ -11,10 +11,10 @@ export function HoldToLock() {
   const scene = useRef<SceneRef>(null);
   const move = (v: number) => scene.current?.progress(v);
   return (
-    <div className="mat relative flex h-full flex-col lg:min-h-[42rem]">
+    <div className="relative flex h-full flex-col lg:min-h-[42rem]">
       <div className="relative h-[25rem] sm:h-[30rem] lg:h-auto lg:flex-1"><Scene ref={scene} name="theft" start="0" label="A stolen phone. Its lock screen shows bank and password codes anyone can read." className="absolute inset-0 size-full" /></div>
       <div className="flex min-h-40 items-center gap-5 px-5 pt-2 pb-6 sm:px-10">
-        {done ? <button type="button" className="btn btn-plain border-white! text-ink" onClick={() => { setDone(false); move(0); }}>Try again</button>
+        {done ? <button type="button" className="btn btn-plain" onClick={() => { setDone(false); move(0); }}>Try again</button>
           : <HoldButton label="Hold SOS to try it" className="size-28! bg-alarm text-white" ms={2600} onProgress={move} onDone={() => setDone(true)}><span className="text-2xl">SOS</span></HoldButton>}
         <p className="max-w-xs leading-snug" aria-live="polite">{done ? "The first two happen at once. The last two are requests: only your operator and bank can act on them." : "This is what a thief reads without unlocking anything. Hold SOS to see what changes."}</p>
       </div>
@@ -34,7 +34,7 @@ export function CounterDemo() {
   const go = (n: number) => { setI(n); scene.current?.show(STEPS[n].key); };
   return (
     <div>
-      <Scene ref={scene} name="counter" start="code" label="A citizen and an official at a counter with a document, a phone and a stamp" className="mat h-72 w-full sm:h-96" />
+      <Scene ref={scene} name="counter" start="code" label="A citizen and an official at a counter with a document, a phone and a stamp" className="h-72 w-full sm:h-96" />
       <div className="flex min-h-28 items-center justify-between gap-4" aria-live="polite">
         <div key={i} className="step-in"><h3 className="text-xl!">{STEPS[i].title}</h3><p className="text-mute">{STEPS[i].text}</p></div>
         <button type="button" className={`btn shrink-0 ${i === 2 ? "btn-plain" : ""}`} onClick={() => go((i + 1) % 3)}>{STEPS[i].next}</button>
@@ -45,7 +45,7 @@ export function CounterDemo() {
 
 export function CounterStory() {
   return (
-    <section className="wrap grid gap-8 py-16 sm:py-24 lg:grid-cols-[1fr_1.5fr] lg:gap-14">
+    <section className="wrap grid gap-8 py-12 sm:py-16 lg:grid-cols-[1fr_1.5fr] lg:gap-14">
       <div><h2 className="sm:text-[2.125rem]!">Offices still check you in person</h2>
         <p className="mt-3 text-mute">AEGIS works around that visit. It doesn&apos;t replace it.</p>
         <dl className="ledger mt-6">{[["Before", "A theft at night can’t wait for an office to open. SOS works at any hour."], ["At the counter", "The official compares you, the original and your saved photo."], ["Afterwards", "That photo carries a stamp saying the original was seen."]].map(([a, b]) => <div key={a} className="grid grid-cols-[8rem_1fr] gap-x-3 py-3.5"><dt className="font-semibold">{a}</dt><dd>{b}</dd></div>)}</dl></div>
@@ -84,7 +84,7 @@ export function FocusDemo() {
 
   const bad = check?.problems.includes("blurred") ?? true;
   return (
-    <section className="border-t border-line"><div className="wrap grid items-center gap-8 py-16 sm:py-24 lg:grid-cols-[1.5fr_1fr] lg:gap-14">
+    <section className="border-t border-line"><div className="wrap grid items-center gap-8 py-12 sm:py-16 lg:grid-cols-[1.5fr_1fr] lg:gap-14">
       <div className="relative overflow-hidden border border-ink">
         <canvas ref={canvas} width={W} height={H} role="img" aria-label="A sample certificate going in and out of focus" className="block w-full" />
         <div aria-hidden className="absolute inset-0 grid grid-cols-6 grid-rows-4">{check?.tiles.map((x, i) => <span key={i} className={`transition-colors duration-200 ${x === "blurred" ? "bg-alarm/40" : ""}`} />)}</div>

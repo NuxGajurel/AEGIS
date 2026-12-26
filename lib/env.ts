@@ -25,6 +25,8 @@ export const env = {
   /** Public address, like https://aegis.example.com. Used for links in emails. */
   get appUrl() { return (process.env.APP_URL ?? "").replace(/\/+$/, ""); },
   get mailFrom() { return process.env.MAIL_FROM || "AEGIS <no-reply@localhost>"; },
+  /** Leaked-password lookup. Gets five characters of a hash, never a password. */
+  get leakedUrl() { return process.env.LEAKED_PASSWORDS_URL || "https://api.pwnedpasswords.com/range/"; },
   /** Header holding the visitor's address, set by a proxy you trust. */
   get ipHeader() { return process.env.TRUSTED_IP_HEADER || (process.env.VERCEL ? "x-real-ip" : ""); },
 };

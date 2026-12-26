@@ -87,4 +87,64 @@ export const LEAK_STEPS: Step[] = [
   },
 ];
 
-export const stepsFor = (category: string) => (category === "stolen_phone" ? PHONE_STEPS : LEAK_STEPS);
+export const FRAUD_STEPS: Step[] = [
+  {
+    key: "money", en: "Call your bank or wallet now", ne: "बैंक वा वालेटलाई तुरुन्त फोन गर्नुहोस्",
+    why: "Money can sometimes be held if they hear quickly. Every minute counts.",
+    how: ["Say you were cheated. Ask them to hold the payment and freeze your account.", "Give the transaction ID, amount, time and the receiver's number.", "The bank's number is on your card, cheque book or its website. Don't use one from the message."],
+    contacts: CONTACTS.wallets, note: "Reference number from the bank or wallet",
+  },
+  {
+    key: "app", en: "Remove any app they made you install", ne: "उनीहरूले राख्न लगाएको एप हटाउनुहोस्",
+    why: "It may still be reading your SMS codes.",
+    how: ["Turn off mobile data and Wi-Fi on that phone first.", "Uninstall the app. If it won't go, back up your photos and reset the phone.", "Didn't install anything? Mark this done."],
+  },
+  {
+    key: "passwords", en: "Change your PINs and passwords", ne: "पिन र पासवर्ड फेर्नुहोस्",
+    why: "Anything you typed on a fake page is now theirs.",
+    how: ["Use a different phone or computer if you installed an app.", "Start with your wallet PIN, then mobile banking, then email."],
+    links: [{ label: "See devices on your Google account", href: LINKS.googleDevices }],
+  },
+  {
+    key: "proof", en: "Keep the proof", ne: "प्रमाण सुरक्षित राख्नुहोस्",
+    why: "Police need it, and the other side will delete theirs.",
+    how: ["Take screenshots of the chat, the profile, the number and the payment.", "Don't delete the conversation.", "Ignore anyone who offers to get your money back for a fee. That's a second scam."],
+  },
+  {
+    key: "police", en: "Report it to the police", ne: "प्रहरीमा उजुरी दिनुहोस्",
+    why: "Police said in July 2026 that they had recovered Rs 17 crore from online fraud that fiscal year.",
+    how: ["Use the complaint AEGIS has written for you, below these steps.", "Any district police office takes these complaints. You can also report to the Cyber Bureau."],
+    contacts: CONTACTS.police, links: [{ label: "Cyber Bureau report page", href: LINKS.cyberReport }], note: "Police report number",
+  },
+];
+
+export const ACCOUNT_STEPS: Step[] = [
+  {
+    key: "warn", en: "Warn your family and friends", ne: "परिवार र साथीलाई सचेत गराउनुहोस्",
+    why: "The next message from your account will ask them for money.",
+    how: ["Phone the people most likely to send money.", "Ask a friend to post that the account isn't you right now."],
+  },
+  {
+    key: "email", en: "Secure your main email", ne: "इमेल सुरक्षित गर्नुहोस्",
+    why: "Whoever holds your email can reset your other passwords.",
+    how: ["Change the password.", "Sign out of every other device."],
+    links: [{ label: "See devices on your Google account", href: LINKS.googleDevices }],
+  },
+  {
+    key: "social", en: "Take the account back", ne: "खाता फिर्ता लिनुहोस्",
+    why: "Apps let you prove who you are and remove the intruder.",
+    how: ["In the app, choose the option for a hacked or forgotten account.", "WhatsApp: register your number again on your own phone. That signs the other one out.", "Is it a copy of you, not your own account? Ask friends to report the fake profile inside the app.", "Then turn on two-step sign-in and sign out of every other device."],
+  },
+  {
+    key: "police", en: "Report it to the Cyber Bureau", ne: "साइबर ब्युरोमा उजुरी दिनुहोस्",
+    why: "A dated report protects you if someone is cheated in your name.",
+    how: ["Use the complaint AEGIS has written for you, below these steps.", "Attach screenshots of the messages or profile."],
+    contacts: CONTACTS.police, links: [{ label: "Cyber Bureau report page", href: LINKS.cyberReport }], note: "Report number",
+  },
+];
+
+/** A report keeps the steps it started with, even if its list has changed since. */
+export function stepsFor(category: string, saved?: string[]) {
+  const steps = category === "stolen_phone" ? PHONE_STEPS : category === "fraud" ? FRAUD_STEPS : category === "account_access" || category === "impersonation" ? ACCOUNT_STEPS : LEAK_STEPS;
+  return saved && !steps.every((s) => saved.includes(s.key)) ? LEAK_STEPS : steps;
+}

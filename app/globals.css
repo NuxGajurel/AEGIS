@@ -1,17 +1,16 @@
 @import "tailwindcss";
 
-/* Counter paperwork: white paper, ruled lines, ballpoint blue. Red is only for SOS and errors. */
+/* Black on white, everywhere. Red is only for SOS and errors. */
 @theme {
-  --color-wash: #eef1fa;
-  --color-ink: #15171c;
-  --color-mute: #565b66;
-  --color-line: #cdd1da;
-  --color-stamp: #1f3fae;
-  --color-stamp-deep: #162f86;
+  --color-wash: #f3f3f3;
+  --color-ink: #111111;
+  --color-mute: #5a5a5a;
+  --color-line: #d6d6d6;
+  --color-stamp: #111111;
+  --color-stamp-deep: #3a3a3a;
   --color-alarm: #c8102e;
   --color-alarm-deep: #9c0b22;
-  --color-done: #14704a;
-  --color-warn: #8a5200;
+  --color-done: #111111;
   --font-sans: var(--font-anek), system-ui, sans-serif;
   --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
 }
@@ -35,7 +34,7 @@
   .btn-alarm { @apply bg-alarm hover:bg-alarm-deep; }
   .btn-plain { @apply border-ink bg-white text-ink hover:bg-wash; }
   .btn-text { @apply min-h-11 border-0 bg-transparent px-0 text-stamp underline decoration-1 underline-offset-4 hover:bg-transparent hover:decoration-2; }
-  .field { @apply block w-full min-h-13 rounded-[3px] border border-[#7d828e] bg-white px-3 pt-3 pb-2 text-base text-ink placeholder:text-mute hover:border-ink focus:border-stamp focus:shadow-[inset_0_0_0_1px_var(--color-stamp)] focus:outline-none; }
+  .field { @apply block w-full min-h-13 rounded-[3px] border border-[#767676] bg-white px-3 pt-3 pb-2 text-base text-ink placeholder:text-mute hover:border-ink focus:border-stamp focus:shadow-[inset_0_0_0_1px_var(--color-stamp)] focus:outline-none; }
   .label { @apply mb-1 block font-semibold; }
   .hint { @apply mt-1 block text-[0.9375rem] leading-snug text-mute; }
   .link { @apply font-semibold text-stamp underline decoration-1 underline-offset-4 hover:decoration-2; }
@@ -44,11 +43,9 @@
   /* A ruled table, opened by one heavy line. */
   .ledger { @apply divide-y divide-line border-t-2 border-b border-ink border-b-line; }
   .box { @apply border border-ink bg-white; }
-  /* The blue desk mat every 3D scene sits on. */
-  .mat { @apply overflow-hidden bg-stamp text-white; }
   .tabs { @apply flex gap-x-6 overflow-x-auto overflow-y-hidden border-b border-line whitespace-nowrap; }
   .tab { @apply flex min-h-12 shrink-0 items-center border-b-3 border-transparent pt-1 font-semibold text-mute hover:text-ink aria-current:border-stamp aria-current:text-ink aria-pressed:border-stamp aria-pressed:text-ink; }
-  .chip { @apply flex min-h-11 cursor-pointer items-center rounded-[4px] border border-[#7d828e] bg-white px-4 pt-1 font-semibold select-none hover:border-ink has-checked:border-stamp has-checked:bg-stamp has-checked:text-white has-focus-visible:outline-3 has-focus-visible:outline-offset-3 has-focus-visible:outline-stamp; }
+  .chip { @apply flex min-h-11 cursor-pointer items-center rounded-[4px] border border-[#767676] bg-white px-4 pt-1 font-semibold select-none hover:border-ink has-checked:border-stamp has-checked:bg-stamp has-checked:text-white has-focus-visible:outline-3 has-focus-visible:outline-offset-3 has-focus-visible:outline-stamp; }
 }
 
 /* Sheets: up from the bottom on phones, centred on larger screens. */

@@ -2,7 +2,7 @@
 import { useEffect, useImperativeHandle, useRef, useState, type Ref } from "react";
 import type { Handle, SceneName } from "./stage";
 
-export type SceneRef = Pick<Handle, "show" | "progress" | "saved">;
+export type SceneRef = Pick<Handle, "show" | "progress" | "saved" | "lift">;
 
 /** Loads the 3D code only when the scene is near the screen. Without WebGL it leaves a gap-free page. */
 export function Scene({ name, label, start = "", className, onPick, ref }: { name: SceneName; label: string; start?: string; className: string; onPick?: (key: string) => void; ref?: Ref<SceneRef> }) {
@@ -16,6 +16,7 @@ export function Scene({ name, label, start = "", className, onPick, ref }: { nam
     show: (m) => { last.current = m; handle.current?.show(m); },
     progress: (t) => { last.current = String(t); handle.current?.progress(t); },
     saved: (s) => { last.current = JSON.stringify(s); handle.current?.saved(s); },
+    lift: (k) => handle.current?.lift(k),
   }), []);
   const picks = Boolean(onPick);
 

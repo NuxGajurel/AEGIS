@@ -12,6 +12,7 @@ import { db } from "@/lib/db";
 import { isDemo } from "@/lib/demo";
 import { env } from "@/lib/env";
 import { checkbox, optional, parse, text, type State } from "@/lib/form";
+import { isLeaked } from "@/lib/leaked";
 import { sendMail } from "@/lib/mail";
 import { Counter, Doc, Event, Incident, Session, Share, User, type UserDoc } from "@/lib/models";
 import { checkTotp, newTotpSecret } from "@/lib/totp";
@@ -21,6 +22,8 @@ const SLOW = "Too many attempts. Wait 15 minutes, then try again.";
 const email = z.string({ error: "Enter your email." }).trim().toLowerCase().pipe(z.email("Enter a full email address, like name@example.com."));
 const password = z.string({ error: "Enter a password." }).min(12, "Use at least 12 characters. Three or four unrelated words work well.").max(200, "That password is too long.");
 const COMMON = /^(password|qwerty|nepal|kathmandu|letmein|admin|welcome|iloveyou|aegis|[\d\s]+$|(.)\2+$)[\d\W]*$/i;
+
+const LEAKED = { error: "That password is in a list of leaked passwords that thieves try first. Choose another, and change it anywhere else you use it." };
 
 function freshCodes(userId: unknown) {
   const codes = Array.from({ length: 8 }, () => newCode(10));
@@ -55,6 +58,7 @@ export async function register(_: State, form: FormData): Promise<State> {
   if (COMMON.test(data.password)) return { error: "That password is easy to guess. Use three or four unrelated words." };
   const ip = await clientIp();
   if (ip && !(await allow(`register:${ip}`, 10, HOUR))) return { error: "Too many new accounts from this network. Try again in an hour." };
+  if (await isLeaked(data.password)) return LEAKED;
   await db();
   const _id = new Types.ObjectId();
   const codes = freshCodes(_id);
@@ -135,6 +139,7 @@ export async function resetPassword(_: State, form: FormData): Promise<State> {
   if (isDemo(data.email)) return { error: "The demo accounts can't be changed." };
   const account = mac("email", data.email);
   if (!(await gate("reset", account))) return { error: SLOW };
+  if (await isLeaked(data.password)) return LEAKED;
   await db();
   const passwordHash = await hashPassword(data.password);
   const user = await User.findOne({ emailMac: account });

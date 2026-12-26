@@ -12,7 +12,7 @@ export const metadata: Metadata = {
   description: "Keep your SIM code, account list and ID copies where a phone thief can't reach them, and act from any borrowed phone.",
   robots: { index: false },
 };
-export const viewport: Viewport = { themeColor: "#101114", width: "device-width", initialScale: 1 };
+export const viewport: Viewport = { themeColor: "#111111", width: "device-width", initialScale: 1 };
 
 export default async function RootLayout({ children }: LayoutProps<"/">) {
   await connection(); // the CSP nonce needs a fresh render per request

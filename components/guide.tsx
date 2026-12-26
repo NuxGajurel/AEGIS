@@ -13,7 +13,7 @@ export function TryKit() {
   const start = JSON.stringify(Object.fromEntries(SAVE.map(([k]) => [k, false])));
   const add = (k: string) => { const next = saved.includes(k) ? saved : [...saved, k]; setSaved(next); setLast(k); scene.current?.saved(Object.fromEntries(SAVE.map(([x]) => [x, next.includes(x)]))); };
   return <div>
-    <Scene ref={scene} name="kit" start={start} onPick={add} label="A mat with places for a phone, SIM, bank card, email, ID, rescue codes and a trusted person" className="mat aspect-[8/5] w-full sm:aspect-[2/1]" />
+    <Scene ref={scene} name="kit" start={start} onPick={add} label="Places for a phone, SIM, bank card, email, ID, rescue codes and a trusted person" className="aspect-[8/5] w-full sm:aspect-[2/1]" />
     <div className="mt-4 flex flex-wrap gap-2">{SAVE.map(([k, name]) => <button key={k} type="button" aria-pressed={saved.includes(k)} onClick={() => add(k)} className={`chip ${saved.includes(k) ? "border-line! text-done" : ""}`}>{saved.includes(k) ? "✓" : "+"} {name}</button>)}</div>
     <p className="mt-4 min-h-14 text-lg" aria-live="polite">{last ? <span key={last} className="step-in block">{SAVE.find(([k]) => k === last)![2]}</span> : "Tap one to save it."}</p>
   </div>;
@@ -34,7 +34,7 @@ export function TrySos() {
   const pick = (i: number) => { setWho(i); scene.current?.show(WHO[i].k); };
   const w = WHO[who];
   return <div>
-    <Scene ref={scene} name="sos" start="ready" label="A phone with an SOS button, and four slips of paper, each showing what one receiver sees" className="mat h-72 w-full sm:h-[26rem]" />
+    <Scene ref={scene} name="sos" start="ready" label="A phone with an SOS button, and four slips of paper, each showing what one receiver sees" className="h-72 w-full sm:h-[26rem]" />
     {!sent ? <div className="flex min-h-72 items-center gap-5"><HoldButton label="Hold SOS to try it" className="bg-alarm text-white" onDone={() => { setSent(true); scene.current?.show("sent"); setTimeout(() => pick(0), 1700); }}><span className="text-4xl">SOS</span></HoldButton><p className="text-lg">Hold it. Nothing real is sent from this page.</p></div>
       : <div className="min-h-72">
         <div role="group" aria-label="Who receives it" className="tabs">{WHO.map((x, i) => <button key={x.k} type="button" aria-pressed={i === who} onClick={() => pick(i)} className="tab">{x.name}</button>)}</div>

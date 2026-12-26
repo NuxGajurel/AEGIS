@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { headers } from "next/headers";
 import Link from "next/link";
-import { helperDone, helperReply, helperSos } from "@/app/actions/sos";
+import { askOwner, helperDone, helperReply, helperSos } from "@/app/actions/sos";
 import { ActionForm } from "@/components/action-form";
 import { Calls, Wordmark } from "@/components/bits";
 import { HoldForm } from "@/components/hold-form";
@@ -25,13 +25,21 @@ export default async function Helper({ params }: PageProps<"/c/[token]">) {
   const name = nameOf(user).split(" ")[0], incident = await openSos(user._id);
   const hidden = <input type="hidden" name="token" value={token} />;
 
-  if (!incident) return (
+  // eslint-disable-next-line react-hooks/purity -- rendered per request on the server
+  const ask = user.ask?.at && Date.now() - user.ask.at.getTime() < 86_400_000 ? user.ask : null;
+  if (!incident) return (<><Live />
     <main id="main" className="flex flex-1 flex-col bg-alarm text-white"><div className="wrap flex flex-1 flex-col justify-between gap-8 pt-10 pb-12">
       <div><h1 className="sm:text-6xl!">Was {name}&apos;s phone stolen?</h1>
         <p className="mt-4 max-w-md text-lg">Hold SOS. It signs the thief out, ends shared documents and tells the desks {name} agreed to. You won&apos;t see {name}&apos;s documents.</p>
         <p className="mt-3 max-w-md text-lg font-semibold">Hear it from {name} first, by voice. A message can come from the thief.</p></div>
       <HoldForm action={helperSos} label={`Hold for SOS: ${name}'s phone was stolen`}>{hidden}</HoldForm>
     </div></main>
+    <section className="wrap py-12"><div className="max-w-xl"><h2>Did {name} message you for money?</h2>
+      {ask?.answer === "no" ? <p className="mt-3 bg-alarm px-5 pt-4 pb-3 text-lg font-semibold text-white" role="status">It isn&apos;t {name}. Don&apos;t send anything. Block the sender.</p>
+        : ask?.answer === "yes" ? <p className="mt-3 border border-ink px-5 pt-4 pb-3 text-lg" role="status"><strong>{name} says yes</strong>, confirmed with their password {when(ask.answeredAt)}. For a large amount, hear their voice too.</p>
+          : ask ? <p className="mt-3 bg-ink px-5 pt-4 pb-3 text-lg text-white" role="status"><strong>No answer yet.</strong> Don&apos;t send anything. Asked {when(ask.at)}. This page updates by itself.</p>
+            : <p className="mt-2 text-lg text-mute">Accounts get hacked and copied. Ask through AEGIS, where only {name} can answer.</p>}
+      <div className="mt-4 flex flex-wrap items-start gap-2">{(!ask || ask.answeredAt) && <ActionForm action={askOwner} submit={ask ? "Ask again" : `Ask ${name}`}>{hidden}</ActionForm>}<Link className="btn btn-plain" href="/check">Check the message</Link></div></div></section></>
   );
 
   const c = `incident:${incident._id}`, operator = incident.sim?.operator, done = (k: string) => incident.steps.find((s) => s.key === k)?.doneAt;

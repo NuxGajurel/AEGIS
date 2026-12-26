@@ -2,6 +2,8 @@
 // Uses its own database, which it empties.
 import assert from "node:assert/strict";
 import { spawn, type ChildProcess } from "node:child_process";
+import { createHash } from "node:crypto";
+import { createServer as createHttp } from "node:http";
 import { createServer } from "node:net";
 import { after, before, test } from "node:test";
 import mongoose, { Types } from "mongoose";
@@ -12,6 +14,7 @@ process.env.MONGODB_URI = uri.href;
 const { hashPassword, mac, newToken, seal, sealFile } = await import("../lib/crypto");
 const { db } = await import("../lib/db");
 const { readPhoto } = await import("../lib/images");
+const { sealPlan } = await import("../lib/plan");
 const { totpAt } = await import("../lib/totp");
 const m = await import("../lib/models");
 const { sampleDocument } = await import("../scripts/sample.mts");
@@ -36,12 +39,15 @@ const smtp = createServer((s) => {
     }
   });
 });
+// Stands in for the leaked-password service, and remembers what it was asked.
+const LEAKED = "correct horse battery staple", asked: string[] = [];
+const leaks = createHttp((q, r) => { asked.push(q.url!); const h = createHash("sha1").update(LEAKED).digest("hex").toUpperCase(); r.end(`${"0".repeat(35)}:0\r\n${q.url === `/${h.slice(0, 5)}` ? `${h.slice(5)}:42` : `${"A".repeat(35)}:3`}`); });
 async function mailTo(to: string, n = 1) {
   for (let i = 0; i < 50; i++) { const got = mails.filter((x) => x.to === to); if (got.length >= n) return got[n - 1].text; await new Promise((r) => setTimeout(r, 100)); }
   throw new Error(`no mail ${n} for ${to}`);
 }
 function serve(port: number, demo: string, extra: Record<string, string> = {}) {
-  servers.push(spawn(process.execPath, ["node_modules/next/dist/bin/next", "start", "-p", String(port)], { env: { ...process.env, SMTP_URL: "", ...extra, DEMO_MODE: demo, TRUSTED_IP_HEADER: "x-test-ip", NODE_OPTIONS: "" }, stdio: "ignore" }));
+  servers.push(spawn(process.execPath, ["node_modules/next/dist/bin/next", "start", "-p", String(port)], { env: { ...process.env, SMTP_URL: "", LEAKED_PASSWORDS_URL: "http://127.0.0.1:3126/", ...extra, DEMO_MODE: demo, TRUSTED_IP_HEADER: "x-test-ip", NODE_OPTIONS: "" }, stdio: "ignore" }));
 }
 async function up(base: string) {
   for (let i = 0; i < 60; i++) { if (await fetch(`${base}/api/health`).then((r) => r.ok, () => false)) return; await new Promise((r) => setTimeout(r, 500)); }
@@ -54,10 +60,11 @@ before(async () => {
   for (const x of [m.User, m.Session, m.Share, m.Counter, m.Incident]) await x.init().then(() => x.ensureIndexes());
   passwordHash = await hashPassword(PASSWORD);
   await new Promise<void>((ok) => smtp.listen(3125, "127.0.0.1", ok));
+  await new Promise<void>((ok) => leaks.listen(3126, "127.0.0.1", ok));
   serve(3100, "true"); serve(3101, "false"); serve(3102, "false", { SMTP_URL: "smtp://127.0.0.1:3125" });
   await Promise.all([up(DEMO), up(STRICT), up(MAIL)]);
 });
-after(async () => { servers.forEach((s) => s.kill()); smtp.close(); await mongoose.disconnect(); });
+after(async () => { servers.forEach((s) => s.kill()); smtp.close(); leaks.close(); await mongoose.disconnect(); });
 
 let ipCount = 0;
 class Browser {
@@ -361,4 +368,50 @@ test("deleting an account removes the data", async () => {
   assert.equal((await p.submit("/settings", "Delete everything", { password: PASSWORD })).to, "/?deleted=1");
   const q = { userId: p.user._id };
   assert.deepEqual(await Promise.all([m.Doc.countDocuments(q), m.Share.countDocuments(q), m.Session.countDocuments(q), m.User.countDocuments({ _id: p.user._id })]), [0, 0, 0, 0]);
+});
+
+test("leaked passwords are refused, and only five characters of a hash ever leave", async () => {
+  const b = new Browser(), r = await b.submit("/join", 'name="password"', { name: "Mina", email: "mina@example.test", password: LEAKED });
+  assert.match(r.html, /leaked passwords/); assert.equal(b.cookie, "");
+  const hash = createHash("sha1").update(LEAKED).digest("hex").toUpperCase();
+  assert.ok(asked.length > 0 && asked.every((u) => /^\/[0-9A-F]{5}$/.test(u)));
+  assert.equal((await (await b.get(`/api/leaked?p=${hash.slice(0, 5)}`)).json())[hash.slice(5)], 42);
+  for (const bad of ["", "ABC", "../..", "ABCDEF", "abcde"]) assert.equal((await b.get(`/api/leaked?p=${encodeURIComponent(bad)}`)).status, 400);
+});
+
+test("is it really them: only the owner answers, yes needs the password, no doesn't", async () => {
+  const a = await person(), token = newToken(), link = `/c/${token}`, sita = new Browser();
+  await m.User.updateOne({ _id: a.user._id }, { $set: { sos: sealPlan(a.user, { name: "Sita", phone: "9800000002", email: "", token, consent: true }) } });
+  const ask = () => m.User.findById(a.user._id).then((u) => u!.ask);
+  const page = async () => (await (await sita.get(link)).text()).replace(/<!-- -->/g, "");
+  await sita.submit(link, ">Ask ", {});
+  assert.ok((await ask())!.at); assert.match(await page(), /No answer yet/);
+  // The thief holds the unlocked phone, so they are signed in, but they don't know the password.
+  await a.submit("/home", 'value="yes"', { password: "wrong password here" });
+  assert.equal((await ask())!.answer, undefined); assert.match(await page(), /No answer yet/);
+  await a.submit("/home", 'value="yes"', { password: PASSWORD });
+  assert.equal((await ask())!.answer, "yes"); assert.match(await page(), /says yes/);
+  await sita.submit(link, ">Ask again", {});
+  assert.match(await page(), /No answer yet/, "an old yes must not carry over");
+  await a.submit("/home", 'value="no"', {});
+  assert.match(await page(), /Don(&#x27;|')t send anything\. Block/); assert.match(await (await a.get("/home")).text(), /Secure your accounts/);
+  // An answer from a day ago proves nothing.
+  await m.User.updateOne({ _id: a.user._id }, { $set: { "ask.at": new Date(Date.now() - 25 * 3.6e6) } });
+  assert.doesNotMatch(await page(), /Block the sender/);
+});
+
+test("each kind of report gets its own steps and a written complaint; old reports keep theirs", async () => {
+  const a = await person(), r = await a.submit("/report", 'name="category"', { category: "fraud", detail: "<b>Paid</b> a fake shop" });
+  const ref = r.to.split("/").pop()!, html = await (await a.get(`/incidents/${ref}`)).text();
+  assert.match(html, /Call your bank or wallet now/); assert.match(html, /To: Cyber Bureau/); assert.ok(!html.includes("<b>Paid</b>"));
+  await m.Incident.updateOne({ ref }, { $set: { steps: ["stop", "issuer", "watch", "police"].map((key) => ({ key })) } });
+  assert.match(await (await a.get(`/incidents/${ref}`)).text(), /Stop the copy spreading/);
+});
+
+test("the message checker needs no account and never receives the message", async () => {
+  const b = new Browser(), r = await b.get("/check");
+  assert.equal(r.status, 200); assert.match(r.headers.get("content-security-policy")!, /worker-src 'self'/);
+  const share = (await (await b.get("/manifest.webmanifest")).json()).share_target;
+  assert.equal(share.method, "post", "a GET would put the message in an address");
+  assert.equal((await b.get("/sw.js")).status, 200);
 });

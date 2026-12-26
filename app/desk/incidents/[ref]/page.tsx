@@ -53,7 +53,7 @@ export default async function DeskIncident({ params }: PageProps<"/desk/incident
             {department === "bank" ? <><p className="mt-2 text-mute">Account holder</p><p className="text-xl font-bold">{unseal(incident.nameEnc, `${at}:name`)}</p><p className="mt-2 whitespace-pre-line">{unseal(incident.money.listEnc, `${at}:money`)}</p></> : <p className="mt-2 text-mute">Only the bank and wallet desk sees the accounts.</p>}
             {incident.money.confirmedAt ? <p className="mt-2 font-semibold text-done">Recorded as frozen {when(incident.money.confirmedAt)}. Reference {incident.money.operatorRef}.</p>
               : department === "bank" && incident.status !== "closed" && record_("Record as frozen")}</section>}
-          <section><h2>Steps the citizen has done</h2><ul className="mt-2">{stepsFor(incident.category).map((s) => <li key={s.key} className={done.has(s.key) ? "" : "text-mute"}>{done.has(s.key) ? "Done" : "Not yet"}: {s.en}</li>)}</ul></section>
+          <section><h2>Steps the citizen has done</h2><ul className="mt-2">{stepsFor(incident.category, incident.steps.map((s) => s.key)).map((s) => <li key={s.key} className={done.has(s.key) ? "" : "text-mute"}>{done.has(s.key) ? "Done" : "Not yet"}: {s.en}</li>)}</ul></section>
         </div>
         <div className="space-y-8">
           {assigned && <Sheet label={department === "triage" ? "Assign or add a note" : "Add a note"} title="Update this report"><ActionForm action={updateIncident} submit="Save update"><input type="hidden" name="ref" value={ref} />

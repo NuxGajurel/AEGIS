@@ -1,12 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { addAccount, addDevice, addSim, removeItem, showSimCode } from "@/app/actions/citizen";
-import { removeSosPlan, saveSosPlan } from "@/app/actions/sos";
+import { answerAsk, removeSosPlan, saveSosPlan } from "@/app/actions/sos";
 import { ActionForm, ShareLink } from "@/components/action-form";
 import { Kit, type KitItem } from "@/components/kit";
+import { Live } from "@/components/live";
 import { requireCitizen } from "@/lib/auth";
 import { unseal } from "@/lib/crypto";
-import { ACCOUNT_KINDS, OPERATORS } from "@/lib/labels";
+import { ACCOUNT_KINDS, OPERATORS, when } from "@/lib/labels";
 import { Alert, Doc, Incident } from "@/lib/models";
 import { planOf } from "@/lib/plan";
 
@@ -59,7 +60,7 @@ export default async function Home() {
       <Saved>{user.devices.map((d) => <li key={String(d._id)} className="flex items-center justify-between gap-3 py-2"><span className="pt-1"><span className="font-semibold">{d.label}</span><span className="hint mt-0">{d.imeiEnc ? unseal(d.imeiEnc, `device:${d._id}:imei`) : "No IMEI saved"}</span></span><Remove list="devices" id={d._id} /></li>)}</Saved>
       <p className="mb-5 text-lg">Dial <strong>*#06#</strong> on it. Police use the number that appears.</p>
       <ActionForm action={addDevice} submit="Save" clear closes>
-        <label className="block"><span className="label">Phone</span><input className="field" name="label" required maxLength={60} placeholder="Samsung A15, blue" /></label>
+        <label className="block"><span className="label">Phone</span><input className="field" name="label" required maxLength={60} placeholder="Samsung A15, black" /></label>
         <label className="block"><span className="label">IMEI number</span><input className="field" name="imei" inputMode="numeric" autoComplete="off" maxLength={20} placeholder="15 digits" /></label>
       </ActionForm></> },
     { key: "money", name: "Bank and wallets", why: "What to freeze first", title: "Banks and wallets", done: accounts(["bank", "wallet"]).length > 0, body: accountSheet(["bank", "wallet"], "The ones to freeze first.", "Your bank, eSewa, Khalti") },
@@ -67,16 +68,27 @@ export default async function Home() {
     { key: "documents", name: "ID copy", why: "A photo that can be read", title: "A copy of your ID", done: docs > 0, body: <><p className="mb-5 text-lg">{docs ? `You have ${docs} saved.` : "Your citizenship certificate is the one to start with."}</p><div className="flex gap-2"><Link className="btn" href="/documents/new">Add a photo</Link>{docs > 0 && <Link className="btn btn-plain" href="/documents">See them</Link>}</div></> },
     { key: "codes", name: "Rescue codes", why: "Get in without phone or SIM", title: "Rescue codes", done: user.rescueCodes.length >= 3, body: <><p className="mb-5 text-lg">{user.rescueCodes.length} left. They get you in without your phone or SIM, so keep them on paper.</p><Link className="btn" href="/settings#codes">Make new ones</Link></> },
   ];
+  // eslint-disable-next-line react-hooks/purity -- rendered per request on the server
+  const asked = plan && user.ask?.at && !user.ask.answeredAt && Date.now() - user.ask.at.getTime() < 86_400_000 ? user.ask.at : null;
+  // eslint-disable-next-line react-hooks/purity -- as above
+  const copied = user.ask?.answer === "no" && Date.now() - user.ask.at!.getTime() < 86_400_000 && !open;
   const missing = items.filter((i) => !i.done);
 
   return (
     <main id="main" className="wrap flex-1 pt-6 pb-32 sm:pt-10 md:pb-20">
-      {open && <Link href={`/incidents/${open.ref}`} className="mb-8 flex items-center justify-between gap-4 bg-alarm px-5 pt-4 pb-3 text-white transition hover:bg-alarm-deep"><span className="text-lg leading-tight font-semibold">Continue your recovery<span className="block text-base font-normal">{open.steps.filter((s) => s.doneAt).length} of {open.steps.length} steps done</span></span><span aria-hidden className="text-2xl">→</span></Link>}
+      <Live />
+      {asked && <section className="mb-8 bg-alarm px-5 pt-5 pb-5 text-white"><h2>Did you ask {plan!.name} for money?</h2><p className="mt-1 max-w-xl">They got a message in your name and asked us to check, {when(asked)}.</p>
+        <div className="mt-4 grid gap-5 bg-white p-5 text-ink sm:grid-cols-2"><div><p className="mb-3 font-semibold">No, that wasn&apos;t me</p><ActionForm action={answerAsk} submit="It wasn’t me" look="btn-alarm"><input type="hidden" name="answer" value="no" /></ActionForm></div>
+          <ActionForm action={answerAsk} submit="Yes, it was me" look="btn-plain" className="space-y-3"><input type="hidden" name="answer" value="yes" /><label className="block"><span className="label">Yes. Prove it with your password</span><input className="field" type="password" name="password" autoComplete="off" required maxLength={200} /></label></ActionForm></div></section>}
+      {copied && <p className="mb-8 border-2 border-alarm px-5 pt-4 pb-3 text-lg">Someone used your name to ask for money. <Link className="link" href="/report?category=account_access">Secure your accounts now</Link></p>}
+      {open && <Link href={`/incidents/${open.ref}`} className="mb-8 flex items-center justify-between gap-4 bg-ink px-5 pt-4 pb-3 text-white transition-colors hover:bg-stamp-deep"><span className="text-lg leading-tight font-semibold">Continue your recovery<span className="block text-base font-normal">{open.steps.filter((s) => s.doneAt).length} of {open.steps.length} steps done</span></span><span aria-hidden className="text-2xl">→</span></Link>}
       <h1>{missing.length === 0 ? "You’re ready." : missing.length === 1 ? "One thing missing." : `${missing.length} things missing.`}</h1>
-      <p className="mt-2 mb-6 text-mute">{missing.length === 0 ? "If this phone is stolen, you have what you need." : "Fill the empty places on the mat before you need them."}</p>
+      <p className="mt-2 mb-6 text-mute">{missing.length === 0 ? "If this phone is stolen, you have what you need." : "Fill the empty places before you need them."}</p>
       <Kit items={items} />
-      <div className="mt-12 flex flex-wrap gap-x-8 gap-y-1">
+      <Link href="/check" className="group mt-10 flex min-h-20 items-center justify-between gap-4 border border-ink px-5 pt-1 transition-colors hover:bg-wash"><span className="leading-tight"><span className="text-lg font-semibold">Got a strange message or link?</span><span className="block text-mute">Paste it and see at once if it’s a scam.</span></span><span aria-hidden className="text-2xl transition-transform group-hover:translate-x-1">→</span></Link>
+      <div className="mt-8 flex flex-wrap gap-x-8 gap-y-1">
         <Link className="link flex min-h-11 items-center" href="/guide">How to use AEGIS</Link>
+        <Link className="link flex min-h-11 items-center md:hidden" href="/settings">Security</Link>
         <Link className="link flex min-h-11 items-center" href="/report">Report something else</Link>
         <Link className="link flex min-h-11 items-center" href="/alerts">{alert ? `Alert: ${alert.title}` : "Alerts"}</Link>
         <Link className="link flex min-h-11 items-center" href="/settings#activity">Activity</Link>

@@ -75,3 +75,36 @@ test("shared copies are stamped, with hostile names treated as text", async () =
 test("every contact has a dialable number and a source", () => {
   for (const x of Object.values(CONTACTS).flat()) { assert.match(x.number, /^\+?\d{3,14}$/); assert.match(x.source, /^https:\/\//); }
 });
+
+const { checkMessage, linksIn } = await import("../lib/scam");
+const SCAMS: [string, string][] = [
+  ["fake", "Dear customer, update KYC: http://esewa-login.info/verify"], ["fake", "https://esewa.com.np.secure-pay.top/otp"], ["fake", "kha1ti.com/verify"],
+  ["fake", "visit https://eseva.com.np now"], ["fake", "https://e5ewa.com/login"], ["fake", "nabil-bank.online/login"], ["fake", "https://nicasiabank.com.verify.site/"], ["fake", "faceb00k.com/login"],
+  ["disguise", "https://esewa.com.np@evil.example/x"], ["apk", "Watch free https://cdn.example/worldcup.apk"], ["number", "http://103.10.28.5/bank"], ["letters", "https://xn--80ak6aa92e.com/"],
+  ["secret", "I am calling from eSewa. Please send me the OTP you received"], ["secret", "Reply with your PIN to confirm"], ["secret", "तपाईंको मोबाइलमा आएको कोड पठाउनुहोस्"], ["secret", "tapai ko otp code pathaunus hai"],
+  ["remote", "Please install AnyDesk so we can refund you"], ["blackmail", "Pay 50000 or your video goes viral"], ["arrest", "Police: arrest warrant. Pay fine now"], ["prize", "Congratulations you won iPhone! Click to claim"],
+  ["prize", "बधाई छ! तपाईंलाई चिट्ठा परेको छ, सम्पर्क गर्नुहोस्"], ["parcel", "Your parcel is held at customs. Pay Rs 2500 clearance fee"], ["job", "Part time job, earn Rs 5000 per day on Telegram"], ["invest", "Guaranteed profit! Invest in USDT"],
+  ["relative", "Dai, this is my new number, my phone is broken. Hospital ma chu, urgent 15000 pathaunu na"], ["relative", "Mom this is my new number, my phone is broken. Need Rs 15000 urgently"],
+];
+const SAFE = [
+  "Your OTP is 482913. Do not share this code with anyone.", "Never share your OTP, PIN or password. eSewa will never ask for it.", "तपाईंको ओटीपी 482913 हो। यो कोड कसैलाई नदिनुहोस्।", "otp kasailai nadinu hai",
+  "My new number is 9841000000, need to talk", "Rs 1,500 debited from your account on 12 Dec. Balance Rs 20,000.", "Momo khana jaam? 5 baje Patan ma", "Meeting moved to 3pm. Agenda: https://docs.google.com/document/d/abc", "Pay your bill at https://esewa.com.np", "Order cancellation confirmed at https://cancellation-policy.com",
+  "Photos from https://nabilphotography.com", "The parcel arrived, thanks!", "I got a part in the play. See you at the hospital canteen", "Send me the photos from yesterday", "Your new number is saved", "Happy Dashain! आशीर्वाद", "Please send the postcode",
+];
+test("scam check: catches the tricks reported in Nepal, and says why", () => {
+  for (const [key, text] of SCAMS) { const v = checkMessage(text); assert.ok(v.level === "scam" && v.findings.some((f) => f.key === key), `${text} -> ${v.level} ${v.findings.map((f) => f.key)}`); }
+});
+test("scam check: ordinary messages and real codes aren't called scams", () => {
+  for (const text of SAFE) { const v = checkMessage(text); assert.notEqual(v.level, "scam", `${text} -> ${v.findings.map((f) => f.key)}`); }
+  assert.equal(checkMessage(SAFE[0]).level, "code"); assert.equal(checkMessage(SAFE[2]).level, "code");
+  assert.equal(checkMessage("https://esewa.com.np/pay").official, "eSewa");
+  assert.equal(checkMessage("https://esewa.com.np https://other.example").official, undefined);
+});
+test("scam check: hidden letters, odd input and huge input are handled", () => {
+  assert.equal(checkMessage("https://ese\u200bwa-login.info").level, "scam");
+  assert.equal(checkMessage("hxxps://esewa-login[.]info").level, "scam");
+  assert.deepEqual(linksIn("mail me at a.b@esewa-login.info ok"), []);
+  const began = performance.now();
+  for (const evil of ["a.".repeat(4000), "send ".repeat(900), "पठाउ कोड".repeat(500), "http://".repeat(700), "@".repeat(4000), "a-".repeat(2000) + ".com", "free ".repeat(800)]) checkMessage(evil);
+  assert.ok(performance.now() - began < 1000, "too slow on hostile text");
+});

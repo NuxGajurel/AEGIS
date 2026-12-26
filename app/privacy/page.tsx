@@ -10,6 +10,8 @@ const rows = [
   ["Phone name and IMEI", "For a police report", "You"],
   ["List of accounts", "So you don't forget one", "You. The bank desk sees your name, bank and wallet names and usernames, if you ask for a freeze."],
   ["Your trusted person", "So someone can press SOS for you", "You. After SOS, the coordination desk sees their name and number. They see your first name, the stolen number and which steps are done."],
+  ["Messages you check for scams", "Not stored", "Nobody. They are read in your browser and never sent to us."],
+  ["Passwords you check for leaks", "Not stored", "Nobody. Five characters of a scrambled form go to Have I Been Pwned. The same check runs when you choose a password here."],
   ["Reports", "To track recovery", "You, until you send one to a desk. Your private step notes are never sent."],
   ["Access history", "So you can see who opened what", "You. The coordination desk sees what officials did."],
 ];

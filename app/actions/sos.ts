@@ -1,9 +1,10 @@
 "use server";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
+import { after } from "next/server";
 import { z } from "zod";
-import { allow, clientIp, nameOf, record, requireCitizen } from "@/lib/auth";
-import { newToken } from "@/lib/crypto";
+import { allow, clientIp, emailOf, nameOf, record, requireCitizen } from "@/lib/auth";
+import { checkPassword, newToken } from "@/lib/crypto";
 import { env } from "@/lib/env";
 import { checkbox, parse, text, type State } from "@/lib/form";
 import { sendMail } from "@/lib/mail";
@@ -77,6 +78,36 @@ export async function helperReply(_: State, form: FormData): Promise<State> {
   if (r.modifiedCount) await record({ actor: "Your trusted person", subjectId: user._id, action: "helper.ack", text: "Is helping with your SOS" });
   revalidatePath("/c/[token]", "page");
   return { ok: "They can see you're helping." };
+}
+
+/** "Was it really you who asked for money?" The answer comes from the owner's account, not from the chat. */
+export async function askOwner(_: State, form: FormData): Promise<State> {
+  const user = await helper(form);
+  if (!user) return DEAD;
+  if (await openSos(user._id)) return { error: "Their phone was reported stolen. It isn't them." };
+  if (!(await allow(`ask:${user._id}`, 6, 24 * HOUR))) return { error: "You've asked several times today. Call them instead." };
+  await User.updateOne({ _id: user._id }, { $set: { ask: { at: new Date() } } });
+  await record({ actor: "Your trusted person", subjectId: user._id, action: "ask.sent", text: "Asked if a request for money was really from you" });
+  const to = emailOf(user);
+  after(() => sendMail(to, "Did you ask for money?", `Your trusted person got a message asking for money in your name, and wants to know if it was really you.\n\n${env.appUrl ? `Answer here: ${env.appUrl}/home` : "Open AEGIS to answer."}\n\nIf it wasn't you, someone may be using your account.`));
+  revalidatePath("/c/[token]", "page");
+  return { ok: "Asked. Don't send anything yet." };
+}
+
+export async function answerAsk(_: State, form: FormData): Promise<State> {
+  const { user } = await requireCitizen();
+  const { data, error } = parse(z.object({ answer: z.enum(["yes", "no"]), password: z.string().max(200).optional().default("") }), form);
+  if (error !== undefined) return { error };
+  if (data.answer === "yes") {
+    // A thief holding the unlocked phone must not be able to vouch for themselves.
+    if (!(await allow(`confirm:${user._id}`, 10, HOUR / 4))) return { error: "Too many attempts. Wait 15 minutes, then try again." };
+    if (!(await checkPassword(data.password, user.passwordHash))) return { error: "That password isn't right." };
+  }
+  const r = await User.updateOne({ _id: user._id, "ask.at": { $gt: new Date(Date.now() - 24 * HOUR) }, "ask.answeredAt": null }, { $set: { "ask.answer": data.answer, "ask.answeredAt": new Date() } });
+  if (!r.modifiedCount) return { error: "That question has expired. Call them instead." };
+  await record({ user, subjectId: user._id, action: "ask.answered", text: data.answer === "yes" ? "Confirmed, with the password, that you asked for money" : "Told your trusted person it wasn't you" });
+  revalidatePath("/home");
+  return { ok: "Answered." };
 }
 
 /** The two jobs someone else can do by phone. */
