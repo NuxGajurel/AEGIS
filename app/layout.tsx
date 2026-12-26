@@ -8,8 +8,8 @@ import "./globals.css";
 const anek = Anek_Devanagari({ subsets: ["latin", "devanagari"], axes: ["wdth"], variable: "--font-anek", display: "swap" });
 
 export const metadata: Metadata = {
-  title: { default: "AEGIS: act fast when your phone is stolen", template: "%s | AEGIS" },
-  description: "Keep your SIM code, account list and ID copies where a phone thief can't reach them, and act from any borrowed phone.",
+  title: { default: "AEGIS: is it really them?", template: "%s | AEGIS" },
+  description: "A message from family asks for money. Ask them in AEGIS. They answer with their fingerprint, so a hacked account can't.",
   robots: { index: false },
 };
 export const viewport: Viewport = { themeColor: "#111111", width: "device-width", initialScale: 1 };

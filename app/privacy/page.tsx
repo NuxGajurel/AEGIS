@@ -5,9 +5,14 @@ export const metadata: Metadata = { title: "What we store" };
 
 const rows = [
   ["Your name and email", "To sign you in", "You. A desk sees your name if you send it a report."],
+  ["Your family", "So they can ask if it's really you", "You. Each person sees your first name and your answers, through their own private link."],
+  ["Questions about money", "To get you the question and them the answer", "You and whoever asked. The amount, the account and your answer are deleted after 30 days."],
+  ["Your fingerprint or face", "Not stored", "Nobody. It stays on your device. We keep a public key that can only check your answers."],
+  ["Where to send notifications", "To warn your family at once, if they allow it", "Google, Apple, Mozilla or Microsoft deliver them. They carry no name or amount."],
   ["Document photos", "So you still have a copy", "You, people you give a link to, and one official for 10 minutes if you give them a counter code."],
   ["SIM number and security code", "To read to your operator", "You. The operator desk sees the number, not the code, if you ask for a block."],
   ["Phone name and IMEI", "For a police report", "You"],
+  ["Phones with the AEGIS app", "To ring when your family asks, and to lock if stolen", "You. We store the phone's model, whether it has a screen lock, and when it was last online. Never its location, messages or other apps. Your trusted person sees the model and whether it locked."],
   ["List of accounts", "So you don't forget one", "You. The bank desk sees your name, bank and wallet names and usernames, if you ask for a freeze."],
   ["Your trusted person", "So someone can press SOS for you", "You. After SOS, the coordination desk sees their name and number. They see your first name, the stolen number and which steps are done."],
   ["Messages you check for scams", "Not stored", "Nobody. They are read in your browser and never sent to us."],

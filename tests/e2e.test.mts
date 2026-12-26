@@ -2,7 +2,8 @@
 // Uses its own database, which it empties.
 import assert from "node:assert/strict";
 import { spawn, type ChildProcess } from "node:child_process";
-import { createHash } from "node:crypto";
+import { createHash, generateKeyPairSync, randomBytes, sign } from "node:crypto";
+import { readFileSync } from "node:fs";
 import { createServer as createHttp } from "node:http";
 import { createServer } from "node:net";
 import { after, before, test } from "node:test";
@@ -14,6 +15,7 @@ process.env.MONGODB_URI = uri.href;
 const { hashPassword, mac, newToken, seal, sealFile } = await import("../lib/crypto");
 const { db } = await import("../lib/db");
 const { readPhoto } = await import("../lib/images");
+const { sealMember } = await import("../lib/ask");
 const { sealPlan } = await import("../lib/plan");
 const { totpAt } = await import("../lib/totp");
 const m = await import("../lib/models");
@@ -57,7 +59,7 @@ before(async () => {
   await db();
   assert.equal(mongoose.connection.db!.databaseName, "aegis_e2e");
   await mongoose.connection.dropDatabase();
-  for (const x of [m.User, m.Session, m.Share, m.Counter, m.Incident]) await x.init().then(() => x.ensureIndexes());
+  for (const x of [m.User, m.Session, m.Share, m.Counter, m.Incident, m.Phone, m.Member, m.Ask, m.Passkey, m.Push]) await x.init().then(() => x.ensureIndexes());
   passwordHash = await hashPassword(PASSWORD);
   await new Promise<void>((ok) => smtp.listen(3125, "127.0.0.1", ok));
   await new Promise<void>((ok) => leaks.listen(3126, "127.0.0.1", ok));
@@ -120,7 +122,7 @@ test("security headers and a fresh nonce on every page", async () => {
 
 test("signed-out visitors reach only public pages", async () => {
   const b = new Browser();
-  for (const p of ["/home", "/documents", "/documents/new", "/settings", "/report", "/alerts", "/desk", "/desk/counter", "/desk/log", "/two-step"]) {
+  for (const p of ["/home", "/documents", "/documents/new", "/settings", "/report", "/alerts", "/ready", "/desk", "/desk/counter", "/desk/log", "/two-step"]) {
     const r = await b.get(p); const html = await r.text();
     assert.deepEqual([r.status, r.headers.get("location")], [307, "/sign-in"], p);
     assert.ok(!html.includes("Sign out"), p);
@@ -136,7 +138,7 @@ test("joining: weak passwords and duplicate emails are refused, nothing is store
   assert.match(ok.html, /[A-Z2-9]{5}-[A-Z2-9]{5}/);
   assert.match((await b.get("/home")).status.toString(), /200/);
   assert.match((await new Browser().submit("/join", 'name="name"', { name: "x", email: "NEW@example.test", password: PASSWORD })).html, /couldn(&#x27;|')t create/);
-  const [upload] = [await b.submit("/home", 'name="number"', { operator: "ntc", number: "9811112222", code: "PLAINCODE", registeredWith: "own" })];
+  const [upload] = [await b.submit("/ready", 'name="number"', { operator: "ntc", number: "9811112222", code: "PLAINCODE", registeredWith: "own" })];
   assert.equal(upload.status, 200);
   for (const c of await mongoose.connection.db!.collections()) {
     const raw = JSON.stringify(await c.find().toArray());
@@ -298,7 +300,7 @@ test("SOS: one press by the trusted person does everything the owner agreed to, 
     sims: [{ _id: simId, operator: "ncell", numberEnc: seal("9811112222", `sim:${simId}:number`), codeEnc: seal("SIMCODE88", `sim:${simId}:code`) }],
     accounts: [{ _id: bankId, kind: "bank", name: "Test Bank", loginEnc: seal("bank-login-1", `account:${bankId}:login`) }, { _id: mailId, kind: "email", name: "Test Mail", loginEnc: seal("mail-login-1", `account:${mailId}:login`) }],
   });
-  const plan = await p.submit("/home", 'name="consent"', { name: "Helperina", phone: "9800000002", consent: "on" });
+  const plan = await p.submit("/ready", 'name="consent"', { name: "Helperina", phone: "9800000002", consent: "on" });
   const link = plan.html.match(/\/c\/[\w-]{43}/)![0], helper = new Browser(), bad = `/c/${newToken()}`;
   const raw = JSON.stringify(await m.User.findById(p.user._id).lean());
   assert.ok(!raw.includes(link.slice(3)) && !raw.includes("Helperina") && !raw.includes("9800000002"), "the plan is stored encrypted");
@@ -337,13 +339,13 @@ test("SOS: one press by the trusted person does everything the owner agreed to, 
   const again = new Browser(); await again.submit("/sign-in", 'name="email"', { email: p.email, password: PASSWORD });
   const mine = await (await again.get(`/incidents/${ref}`)).text();
   assert.ok(mine.includes("Helperina is helping") && mine.includes("A person at the desk has it"));
-  await again.submit("/home", "Remove or change", {});
+  await again.submit("/ready", "Remove or change", {});
   assert.match(await (await helper.get(link)).text(), /no longer works/);
 });
 
 test("SOS without permission locks the account but sends nothing", async () => {
   const p = await person();
-  await p.submit("/home", 'name="consent"', { name: "Quiet", phone: "9800000003" });
+  await p.submit("/ready", 'name="consent"', { name: "Quiet", phone: "9800000003" });
   const to = (await p.submit("/emergency", "$ACTION", {})).to;
   const incident = (await m.Incident.findOne({ ref: to.split("/").pop()! }))!;
   assert.equal(incident.status, "private");
@@ -379,25 +381,166 @@ test("leaked passwords are refused, and only five characters of a hash ever leav
   for (const bad of ["", "ABC", "../..", "ABCDEF", "abcde"]) assert.equal((await b.get(`/api/leaked?p=${encodeURIComponent(bad)}`)).status, 400);
 });
 
-test("is it really them: only the owner answers, yes needs the password, no doesn't", async () => {
-  const a = await person(), token = newToken(), link = `/c/${token}`, sita = new Browser();
-  await m.User.updateOne({ _id: a.user._id }, { $set: { sos: sealPlan(a.user, { name: "Sita", phone: "9800000002", email: "", token, consent: true }) } });
-  const ask = () => m.User.findById(a.user._id).then((u) => u!.ask);
-  const page = async () => (await (await sita.get(link)).text()).replace(/<!-- -->/g, "");
-  await sita.submit(link, ">Ask ", {});
-  assert.ok((await ask())!.at); assert.match(await page(), /No answer yet/);
-  // The thief holds the unlocked phone, so they are signed in, but they don't know the password.
-  await a.submit("/home", 'value="yes"', { password: "wrong password here" });
-  assert.equal((await ask())!.answer, undefined); assert.match(await page(), /No answer yet/);
-  await a.submit("/home", 'value="yes"', { password: PASSWORD });
-  assert.equal((await ask())!.answer, "yes"); assert.match(await page(), /says yes/);
-  await sita.submit(link, ">Ask again", {});
-  assert.match(await page(), /No answer yet/, "an old yes must not carry over");
-  await a.submit("/home", 'value="no"', {});
-  assert.match(await page(), /Don(&#x27;|')t send anything\. Block/); assert.match(await (await a.get("/home")).text(), /Secure your accounts/);
-  // An answer from a day ago proves nothing.
-  await m.User.updateOne({ _id: a.user._id }, { $set: { "ask.at": new Date(Date.now() - 25 * 3.6e6) } });
-  assert.doesNotMatch(await page(), /Block the sender/);
+/* ---------- Is it really them? ---------- */
+
+async function family(p: Awaited<ReturnType<typeof person>>, lang: "en" | "ne" = "en", name = "Sita") {
+  const _id = new Types.ObjectId(), token = newToken();
+  await m.Member.create({ _id, userId: p.user._id, lang, ...sealMember(_id, name, token) });
+  const b = new Browser(p.base);
+  return Object.assign(b, { path: `/f/${token}`, id: _id, async see() { return (await (await b.get(`/f/${token}`)).text()).replace(/<!-- -->/g, "").replace(/&#x27;/g, "'"); }, async ask(amount = "50,000", to = "9800000099") { if ((await this.see()).includes("Ask about another")) await b.submit(`/f/${token}`, "Ask about another", {}); return b.submit(`/f/${token}`, 'name="amount"', { amount, to }); } });
+}
+const question = async (p: { user: { _id: Types.ObjectId } }) => (await m.Ask.findOne({ userId: p.user._id }).sort({ at: -1 }))!;
+
+test("asking: a stolen password is refused once a fingerprint exists, and no warns the whole family", async () => {
+  const p = await person(), sita = await family(p), aama = await family(p, "ne", "Aama"), stranger = await family(await person());
+  await sita.ask();
+  assert.match(await sita.see(), /Don't send yet/);
+  const home = (await (await p.get("/home")).text()).replace(/<!-- -->/g, "");
+  assert.match(home, /Did you ask for Rs 50,000/); assert.match(home, /9800000099/);
+  await p.submit("/home", 'value="yes"', { password: "wrong password here" });
+  assert.equal((await question(p)).answer, undefined);
+  await p.submit("/home", 'value="yes"', { password: PASSWORD });
+  assert.match(await sita.see(), /Yes, it's Person[\s\S]*Rs 50,000 → 9800000099[\s\S]*password only\. Call/, "a password alone is never shown as certain");
+  assert.doesNotMatch(await aama.see(), /हो, Person/, "the answer is for whoever asked");
+  // From now on there's a fingerprint, so the same password no longer counts.
+  await sita.ask("60000"); const q = await question(p);
+  const html = await (await p.get("/home")).text();
+  await m.Passkey.create({ userId: p.user._id, credId: `x${p.user._id}`, publicKey: "x", counter: 0, device: "Test" });
+  const form = [...html.matchAll(/<form[\s\S]*?<\/form>/g)].map((x) => x[0]).find((x) => x.includes('value="yes"'))!, data = new FormData();
+  for (const [tag] of form.matchAll(/<input[^>]*type="hidden"[^>]*>/g)) data.set(tag.match(/ name="([^"]*)"/)![1], (tag.match(/ value="([^"]*)"/)?.[1] ?? "").replace(/&quot;/g, '"').replace(/&amp;/g, "&"));
+  data.set("password", PASSWORD);
+  assert.match(await (await fetch(p.base + "/home", { method: "POST", body: data, headers: { cookie: p.cookie, origin: p.base } })).text(), /password isn(&#x27;|')t enough/);
+  assert.equal((await m.Ask.findById(q._id))!.answer, undefined);
+  await p.submit("/home", 'value="no"', {});
+  assert.match(await sita.see(), /It isn't Person/); assert.match(await aama.see(), /नाममा पैसा माग्दैछ/); assert.doesNotMatch(await stranger.see(), /isn't Person|Someone is using/);
+  // Ending the warning needs the password, so a thief in the account can't quietly do it.
+  await p.submit("/home", "End it", { password: "wrong password here" }).catch(() => {});
+  assert.ok((await m.User.findById(p.user._id))!.warnAt);
+});
+
+test("a yes is for one payment, now: it expires, and SOS stops it", async () => {
+  const p = await person(), sita = await family(p);
+  await sita.ask(); await p.submit("/home", 'value="yes"', { password: PASSWORD });
+  await m.Ask.updateOne({ memberId: sita.id }, { $set: { answeredAt: new Date(Date.now() - 61 * 60_000) } });
+  assert.doesNotMatch(await sita.see(), /Yes, it's/);
+  await sita.ask("१५,०००", "<script>alert(1)</script>");
+  const q = await question(p); assert.equal(q.amount, 15000); assert.ok(!(await sita.see()).includes("<script>alert"));
+  assert.ok(!JSON.stringify(q).includes("alert"), "the account is encrypted");
+  await p.submit("/emergency", "Hold", {});
+  await p.submit("/home", 'value="yes"', { password: PASSWORD });
+  assert.equal((await question(p)).answer, undefined); assert.match(await sita.see(), /phone was stolen/);
+  await m.Ask.updateOne({ _id: q._id }, { $set: { at: new Date(Date.now() - 25 * 3.6e6) } });
+  assert.doesNotMatch(await (await p.get("/home")).text(), /Did you ask for/);
+});
+
+test("a family link opens one page, and stops when its owner removes it", async () => {
+  const [a, b] = await Promise.all([person(), person()]), sita = await family(a), theirs = await family(b);
+  const page = await sita.see(), token = sita.path.slice(3);
+  for (const secret of [a.email, "example.test"]) assert.ok(!page.includes(secret));
+  for (const bad of [`/f/${newToken()}`, "/f/x", `/c/${token}`]) assert.match(await (await new Browser().get(bad)).text(), /no longer works/);
+  assert.equal((await fetch(`${DEMO}/home`, { redirect: "manual", headers: { cookie: `__Host-aegis=${token}` } })).status, 307);
+  await a.submit("/home", `value="${sita.id}"`, { id: String(theirs.id) }).catch(() => {});
+  assert.ok(await m.Member.findById(theirs.id), "someone else's family stays");
+  await m.Member.deleteOne({ _id: sita.id }); assert.match(await sita.see(), /no longer works/);
+  assert.equal((await new Browser(STRICT).get("/demo")).status, 404, "demo links exist only in demo mode");
+});
+
+/** A stand-in for the key inside the phone. */
+function fingerKey() { const k = generateKeyPairSync("ec", { namedCurve: "prime256v1" }); return { pub: k.publicKey.export({ type: "spki", format: "der" }).toString("base64"), sign: (s: string) => sign("sha256", Buffer.from(s), k.privateKey).toString("base64") }; }
+const bearer = (t: string) => ({ authorization: `Bearer ${t}` });
+
+test("the app's yes must be signed by this phone's own confirmed key, for this exact question", async () => {
+  const p = await person(), sita = await family(p), key = fingerKey(), other = fingerKey();
+  const connect = async (k: unknown) => phoneCall(p, "/api/phone", { label: "Demo phone", admin: false, secure: true, key: k }, { cookie: p.cookie, "x-aegis-app": "1" });
+  const rsa = generateKeyPairSync("rsa", { modulusLength: 1024 }).publicKey.export({ type: "spki", format: "der" }).toString("base64");
+  for (const bad of ["nonsense", rsa]) assert.equal((await connect({ pub: bad, bio: true })).status, 400);
+  const token = (await (await connect({ pub: key.pub, bio: true })).json()).token as string;
+  await sita.ask();
+  const { ask: q } = await (await phoneCall(p, "/api/phone/ask", {}, bearer(token))).json();
+  assert.deepEqual([q.from, q.amount, q.to, q.ready], ["Sita", 50000, "9800000099", false]);
+  const line = (x: Record<string, unknown>) => ["AEGIS-1", x.id, x.nonce, x.amount, x.to].join("|");
+  const yes = (signature?: string, id = q.id) => phoneCall(p, "/api/phone/ask", { id, answer: "yes", ...(signature ? { signature } : {}) }, bearer(token)).then((r) => r.status);
+  assert.equal(await yes(key.sign(line(q))), 403, "a new key counts only after the password");
+  const agent = { "user-agent": "Android AegisApp/1.0" };
+  const trust = async (password: string) => { const html = await (await fetch(p.base + "/home", { headers: { cookie: p.cookie, ...agent } })).text(); const f = [...html.matchAll(/<form[\s\S]*?<\/form>/g)].map((x) => x[0]).find((x) => x.includes("Use my fingerprint"))!, d = new FormData(); for (const [tag] of f.matchAll(/<input[^>]*type="hidden"[^>]*>/g)) d.set(tag.match(/ name="([^"]*)"/)![1], (tag.match(/ value="([^"]*)"/)?.[1] ?? "").replace(/&quot;/g, '"').replace(/&amp;/g, "&")); d.set("password", password); await fetch(p.base + "/home", { method: "POST", body: d, headers: { cookie: p.cookie, origin: p.base, ...agent } }); };
+  await trust("wrong password here"); assert.equal(await yes(key.sign(line(q))), 403);
+  await trust(PASSWORD);
+  for (const [why, s] of [["none", undefined], ["junk", "AAAA"], ["another key", other.sign(line(q))], ["another amount", key.sign(line({ ...q, amount: 5 }))], ["another account", key.sign(line({ ...q, to: "1" }))]] as const) assert.equal(await yes(s), 403, why);
+  assert.equal(await yes(key.sign(line(q))), 200); assert.match(await sita.see(), /Yes, it's Person[\s\S]*fingerprint on their own phone/);
+  assert.equal(await yes(key.sign(line(q))), 410, "once only");
+  await sita.ask(); assert.equal(await yes(key.sign(line(q)), String((await question(p))._id)), 403, "an old signature doesn't fit a new question");
+  assert.equal((await phoneCall(p, "/api/phone/ask", { id: String((await question(p))._id), answer: "no" }, bearer(await link(await person())))).status, 410, "a stranger's phone can't answer");
+  assert.equal((await phoneCall(p, "/api/phone/ask", { id: String((await question(p))._id), answer: "no" }, bearer(token))).status, 200);
+  assert.match(await sita.see(), /It isn't Person/);
+  // The same key stays confirmed after reconnecting. A swapped one doesn't.
+  const again = async (k: { pub: string }) => { const r = await phoneCall(p, "/api/phone", { label: "Demo phone", admin: false, secure: true, key: { pub: k.pub, bio: true } }, { cookie: p.cookie, "x-aegis-app": "1", ...bearer(token) }); await r.json(); return Boolean((await m.Phone.findOne({ userId: p.user._id }))!.keyAt); };
+  assert.equal(await again(key), true); 
+});
+
+test("a key swapped in with a stolen cookie can't answer", async () => {
+  const p = await person(), key = fingerKey(), thief = fingerKey();
+  const connect = async (k: string, old = "") => (await (await phoneCall(p, "/api/phone", { label: "x", admin: false, secure: true, key: { pub: k, bio: true } }, { cookie: p.cookie, "x-aegis-app": "1", ...(old ? bearer(old) : {}) })).json()).token as string;
+  const token = await connect(key.pub); await m.Phone.updateOne({ userId: p.user._id }, { $set: { keyAt: new Date() } });
+  await connect(thief.pub, token);
+  assert.equal(await m.Phone.countDocuments({ userId: p.user._id, keyAt: { $ne: null } }), 0);
+});
+
+test("a question reaches the waiting phone within two seconds", async () => {
+  const p = await person(), sita = await family(p), token = await link(p), t = Date.now();
+  const waiting = checkIn(p, token, { seen: { sos: false, ask: null } }).then((r) => ({ ...r, at: Date.now() }));
+  await new Promise((r) => setTimeout(r, 1500)); await sita.ask(); const asked = Date.now(), got = await waiting;
+  assert.ok(got.at - t > 1400, "it waited"); assert.ok(got.body.ask); assert.ok(got.at - asked < 2000, `took ${got.at - asked} ms`);
+});
+
+/* A software passkey, and the browser calls behind the buttons. */
+const actions = Object.entries(JSON.parse(readFileSync(".next/server/server-reference-manifest.json", "utf8")).node as Record<string, { exportedName?: string }>);
+async function act(b: Browser, name: string, ...args: unknown[]) {
+  const id = actions.find(([, v]) => v.exportedName === name)?.[0]; assert.ok(id, name);
+  const text = await (await fetch(b.base + "/home", { method: "POST", body: JSON.stringify(args), headers: { cookie: b.cookie, origin: b.base, "next-action": id, "content-type": "text/plain;charset=UTF-8" } })).text();
+  const row = text.split("\n").find((l) => l.startsWith("1:")); return row ? JSON.parse(row.slice(2)) : null;
+}
+const sha = (b: string | Buffer) => createHash("sha256").update(b).digest(), u64 = (b: Buffer) => b.toString("base64url");
+function passkey(origin: string, uv = true) {
+  const k = generateKeyPairSync("ec", { namedCurve: "prime256v1" }), jwk = k.publicKey.export({ format: "jwk" }), id = randomBytes(16);
+  const data = (type: string, challenge: string) => Buffer.from(JSON.stringify({ type, challenge, origin, crossOrigin: false }));
+  const auth = (n: number, more = Buffer.alloc(0)) => { const c = Buffer.alloc(4); c.writeUInt32BE(n); return Buffer.concat([sha("localhost"), Buffer.from([1 | (uv ? 4 : 0) | (more.length ? 64 : 0)]), c, more]); };
+  return { create(challenge: string) {
+    const cose = Buffer.concat([Buffer.from("a5010203262001215820", "hex"), Buffer.from(jwk.x!, "base64url"), Buffer.from("225820", "hex"), Buffer.from(jwk.y!, "base64url")]);
+    const a = auth(0, Buffer.concat([Buffer.alloc(16), Buffer.from([0, 16]), id, cose])), len = Buffer.from([0x58, a.length]);
+    const att = Buffer.concat([Buffer.from("a363666d74646e6f6e656761747453746d74a0686175746844617461", "hex"), len, a]);
+    return { id: u64(id), rawId: u64(id), type: "public-key", clientExtensionResults: {}, response: { clientDataJSON: u64(data("webauthn.create", challenge)), attestationObject: u64(att) } };
+  }, get(challenge: string, n = 1) {
+    const a = auth(n), c = data("webauthn.get", challenge);
+    return { id: u64(id), rawId: u64(id), type: "public-key", clientExtensionResults: {}, response: { clientDataJSON: u64(c), authenticatorData: u64(a), signature: u64(sign("sha256", Buffer.concat([a, sha(c)]), k.privateKey)) } };
+  } };
+}
+
+test("passkeys: adding needs the password, and a yes fits one question and this site only", async () => {
+  const p = await person(), sita = await family(p), k = passkey(DEMO);
+  assert.match((await act(p, "passkeyStart", "wrong password here")).error, /isn't right/);
+  const { options } = await act(p, "passkeyStart", PASSWORD);
+  assert.ok((await act(p, "passkeyFinish", passkey("https://evil.example").create(options.challenge))).error, "made on another site");
+  assert.ok((await act(p, "passkeyFinish", k.create(options.challenge))).error, "a challenge works once");
+  const next = (await act(p, "passkeyStart", PASSWORD)).options;
+  assert.deepEqual(await act(p, "passkeyFinish", k.create(next.challenge)), {});
+  await sita.ask(); const q = String((await question(p))._id), s = (await act(p, "answerStart", q)).options;
+  assert.ok((await act(p, "answerFinish", q, passkey(DEMO).get(s.challenge))).error, "an unknown key");
+  assert.ok((await act(p, "answerFinish", q, k.get(u64(randomBytes(32))))).error, "another question");
+  assert.equal((await question(p)).answer, undefined);
+  const stranger = await person(); assert.ok((await act(stranger, "answerFinish", q, k.get(s.challenge))).error);
+  assert.deepEqual(await act(p, "answerFinish", q, k.get(s.challenge)), {});
+  assert.match(await sita.see(), /Yes, it's Person[\s\S]*fingerprint, face or PIN/);
+});
+
+test("notifications: our server can only be pointed at the browsers' own services", async () => {
+  const p = await person(), sita = await family(p), token = sita.path.slice(3), keys = { p256dh: "B".repeat(87), auth: "A".repeat(22) };
+  for (const endpoint of ["http://127.0.0.1:27018/", "https://169.254.169.254/latest", "https://fcm.googleapis.com.evil.example/x", "https://evil.example/#fcm.googleapis.com", "https://u@fcm.googleapis.com/x", "https://fcm.googleapis.com:8443/x"]) {
+    assert.equal(await act(sita, "saveMemberPush", token, { endpoint, keys }), false, endpoint);
+    assert.equal(await act(p, "saveOwnerPush", { endpoint, keys }), false, endpoint);
+  }
+  assert.equal(await act(sita, "saveMemberPush", newToken(), { endpoint: "https://fcm.googleapis.com/fcm/send/x", keys }), false, "needs a real link");
+  assert.equal(await act(sita, "saveMemberPush", token, { endpoint: "https://fcm.googleapis.com/fcm/send/x", keys }), true);
+  const saved = await m.Push.findOne({ memberId: sita.id }); assert.ok(!JSON.stringify(saved).includes("googleapis"), "stored encrypted");
 });
 
 test("each kind of report gets its own steps and a written complaint; old reports keep theirs", async () => {
@@ -414,4 +557,89 @@ test("the message checker needs no account and never receives the message", asyn
   const share = (await (await b.get("/manifest.webmanifest")).json()).share_target;
   assert.equal(share.method, "post", "a GET would put the message in an address");
   assert.equal((await b.get("/sw.js")).status, 200);
+});
+
+/* ---------- The Android app ---------- */
+
+const phoneCall = (b: Browser, path: string, body: unknown, headers: Record<string, string> = {}) =>
+  fetch(b.base + path, { method: "POST", body: JSON.stringify(body), headers: { "content-type": "application/json", "x-test-ip": b.ip, ...headers } });
+const link = async (p: Browser, old = "") => (await (await phoneCall(p, "/api/phone", { label: "Demo phone", admin: true, secure: true }, { cookie: p.cookie, "x-aegis-app": "1", ...(old ? { authorization: `Bearer ${old}` } : {}) })).json()).token as string;
+const checkIn = async (p: Browser, token: string, extra: Record<string, unknown> = {}) => { const r = await phoneCall(p, "/api/phone/check", { admin: true, secure: true, ...extra }, { authorization: `Bearer ${token}` }); return { status: r.status, body: await r.json() }; };
+async function withHelper() {
+  const p = await person(), token = newToken();
+  await m.User.updateOne({ _id: p.user._id }, { $set: { sos: sealPlan(p.user, { name: "Sita", phone: "9800000000", email: "", token, consent: false }) } });
+  return { p, page: `/c/${token}`, helper: new Browser() };
+}
+
+test("only a signed-in app can link a phone, and its key opens nothing else", async () => {
+  const p = await person(), body = { label: "Demo phone", admin: true, secure: true };
+  assert.equal((await phoneCall(p, "/api/phone", body, { cookie: p.cookie })).status, 400, "another website can't link");
+  assert.equal((await phoneCall(p, "/api/phone", body, { "x-aegis-app": "1" })).status, 401);
+  assert.equal((await phoneCall(p, "/api/phone", { label: { $ne: "" }, admin: 1 }, { cookie: p.cookie, "x-aegis-app": "1" })).status, 400);
+  const o = await official("police");
+  assert.equal((await phoneCall(o, "/api/phone", body, { cookie: o.cookie, "x-aegis-app": "1" })).status, 401);
+  const token = await link(p);
+  for (const bad of ["", "x".repeat(43), `${token}x`, p.cookie.split("=")[1]]) assert.equal((await checkIn(p, bad)).status, 401);
+  const { body: got } = await checkIn(p, token);
+  assert.deepEqual(got, { sos: false, lock: null, ask: null });
+  assert.equal((await fetch(`${DEMO}/home`, { redirect: "manual", headers: { cookie: `__Host-aegis=${token}` } })).headers.get("location"), "/sign-in");
+  const again = await link(p, token);
+  assert.equal(await m.Phone.countDocuments({ userId: p.user._id }), 1, "linking again replaces the old key");
+  assert.equal((await checkIn(p, token)).status, 401);
+  assert.equal((await checkIn(p, again)).status, 200);
+});
+
+test("SOS locks the linked phone once, and 'locked' is shown only after the phone says so", async () => {
+  const { p, page, helper } = await withHelper(), stranger = await person();
+  const token = await link(p), other = await link(stranger);
+  // A lock that nobody ordered can't be reported.
+  await checkIn(p, token, { done: { lock: 1, result: "locked" } });
+  assert.equal(await m.Phone.countDocuments({ userId: p.user._id, lockResult: "locked" }), 0);
+  await helper.submit(page, "Hold", {});
+  assert.match(await (await helper.get(page)).text(), /Waiting for Demo phone to lock/);
+  assert.equal((await checkIn(stranger, other)).body.lock, null, "a stranger's phone is left alone");
+  const { body } = await checkIn(p, token);
+  assert.equal(body.sos, true); assert.ok(body.lock);
+  assert.equal((await checkIn(p, token, { done: { lock: body.lock - 1, result: "locked" } })).body.lock, body.lock, "an old answer doesn't close a new order");
+  assert.equal((await checkIn(p, token, { done: { lock: body.lock, result: "locked" } })).body.lock, null);
+  assert.match(await (await helper.get(page)).text(), /Demo phone locked its screen/);
+  assert.equal((await checkIn(p, token)).body.lock, null, "it locks once per order");
+  await helper.submit(page, "Lock it again", {});
+  assert.ok((await checkIn(p, token)).body.lock > body.lock);
+  // Closing the report frees the phone.
+  await m.Incident.updateMany({ userId: p.user._id }, { $set: { status: "closed" } });
+  assert.deepEqual((await checkIn(p, token)).body, { sos: false, lock: null, ask: null });
+});
+
+test("a phone without a PIN is never called locked", async () => {
+  const { p, page, helper } = await withHelper(), token = await link(p);
+  await helper.submit(page, "Hold", {});
+  const { body } = await checkIn(p, token, { secure: false });
+  await checkIn(p, token, { secure: false, done: { lock: body.lock, result: "no_pin" } });
+  const html = await (await helper.get(page)).text();
+  assert.match(html, /has no screen lock/); assert.doesNotMatch(html, /locked its screen/);
+});
+
+test("SOS pressed on the phone itself leaves it open, and the trusted person can still lock it", async () => {
+  const { p, page, helper } = await withHelper(), token = await link(p);
+  const { to } = await p.submit("/emergency", "Hold", {});
+  assert.match(to, /^\/incidents\//);
+  assert.deepEqual((await checkIn(p, token)).body, { sos: true, lock: null, ask: null });
+  assert.doesNotMatch(await (await p.get(to)).text(), /Demo phone isn/, "the phone in your hand isn't a problem to solve");
+  assert.match(await (await helper.get(page)).text(), /Demo phone isn(&#x27;|')t locked/);
+  await helper.submit(page, "Lock it", {});
+  assert.ok((await checkIn(p, token)).body.lock);
+});
+
+test("removing a phone needs the password, and only its owner can", async () => {
+  const [a, b] = await Promise.all([person(), person()]);
+  await Promise.all([link(a), link(b)]);
+  const [pa, pb] = await Promise.all([a, b].map((x) => m.Phone.findOne({ userId: x.user._id })));
+  const id = `value="${pa!._id}"`;
+  await a.submit("/settings", id, { password: "wrong" });
+  assert.equal(await m.Phone.countDocuments({ _id: pa!._id }), 1);
+  await a.submit("/settings", id, { id: String(pb!._id), password: PASSWORD });
+  assert.equal(await m.Phone.countDocuments({ _id: pb!._id }), 1, "someone else's phone stays");
+  await a.submit("/settings", id, { password: PASSWORD });
+  assert.equal(await m.Phone.countDocuments({ _id: pa!._id }), 0);
 });

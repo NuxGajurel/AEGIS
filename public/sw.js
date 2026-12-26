@@ -12,3 +12,14 @@ self.addEventListener("fetch", (e) => {
     return Response.redirect("/check", 303);
   })());
 });
+// Notifications carry no name and no amount, because they can show on a lock screen.
+self.addEventListener("push", (e) => {
+  let n = {};
+  try { n = e.data.json(); } catch { /* shows the plain text below */ }
+  e.waitUntil(self.registration.showNotification(n.title || "AEGIS", { body: n.body || "Open AEGIS.", tag: "aegis", renotify: true, requireInteraction: true, icon: "/icon.svg", data: { url: n.url } }));
+});
+self.addEventListener("notificationclick", (e) => {
+  e.notification.close();
+  const to = new URL(e.notification.data?.url || "/", location.origin);
+  e.waitUntil(self.clients.openWindow(to.origin === location.origin ? to.href : "/"));
+});

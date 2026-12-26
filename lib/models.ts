@@ -22,8 +22,8 @@ const userSchema = new Schema({
   // The trusted person, and what SOS may send without asking again.
   sos: { type: new Schema({ nameEnc: String, phoneEnc: String, emailEnc: String, tokenHash: String, tokenEnc: String, consentAt: Date }, { _id: false }), default: undefined },
   sosAt: Date,
-  // The trusted person got a request for money and asked whether it was really the owner.
-  ask: { type: new Schema({ at: Date, answer: { type: String, enum: ["yes", "no"] }, answeredAt: Date }, { _id: false }), default: undefined },
+  // Someone used the owner's name to ask for money. The family sees a warning until the owner ends it.
+  warnAt: Date,
   sims: [{ operator: { type: String, enum: ["ntc", "ncell", "other"], required: true }, numberEnc: { type: String, required: true }, codeEnc: String, registeredWith: String }],
   devices: [{ label: { type: String, required: true }, imeiEnc: String }],
   accounts: [{ kind: { type: String, enum: ["email", "bank", "wallet", "government", "social", "other"], required: true }, name: { type: String, required: true }, loginEnc: String }],
@@ -38,6 +38,64 @@ const sessionSchema = new Schema({
   borrowed: { type: Boolean, default: false },
   lastSeen: { type: Date, required: true },
   expiresAt: { type: Date, required: true, expires: 0 },
+  challenge: String, // for adding a passkey, used once
+}, { timestamps: true });
+
+// A phone running the Android app. Its token can ask whether to lock, read open questions and say no.
+const phoneSchema = new Schema({
+  userId: { type: Schema.Types.ObjectId, required: true, index: true },
+  sessionId: { type: Schema.Types.ObjectId, required: true },
+  tokenHash: { type: String, required: true, unique: true },
+  labelEnc: { type: String, required: true },
+  admin: { type: Boolean, required: true }, // allowed to lock the screen
+  secure: { type: Boolean, required: true }, // has a PIN, pattern or password
+  lastSeen: { type: Date, required: true },
+  lockAt: Date,
+  lockedAt: Date,
+  lockResult: { type: String, enum: ["locked", "no_pin", "failed"] },
+  // The public half of a key locked inside the phone. A yes must be signed by it.
+  keyPub: String,
+  keyBio: Boolean, // opens with a fingerprint only, not the PIN
+  keyAt: Date, // when the owner confirmed it with their password
+}, { timestamps: true });
+
+// Someone the owner chose. They have a private link and no account.
+const memberSchema = new Schema({
+  userId: { type: Schema.Types.ObjectId, required: true, index: true },
+  nameEnc: { type: String, required: true },
+  tokenHash: { type: String, required: true, unique: true },
+  tokenEnc: { type: String, required: true },
+  lang: { type: String, enum: ["en", "ne"], default: "en", required: true },
+  seenAt: Date,
+}, { timestamps: true });
+
+// "Did you ask for this money?" Gone after 30 days.
+const askSchema = new Schema({
+  userId: { type: Schema.Types.ObjectId, required: true, index: true },
+  memberId: { type: Schema.Types.ObjectId, required: true, index: true },
+  amount: { type: Number, default: null },
+  toEnc: String,
+  nonce: { type: String, required: true },
+  at: { type: Date, required: true, expires: 30 * 86_400 },
+  answer: { type: String, enum: ["yes", "no"] },
+  how: { type: String, enum: ["fingerprint", "passkey", "pin", "password"] },
+  fresh: Boolean,
+  answeredAt: Date,
+});
+
+const passkeySchema = new Schema({
+  userId: { type: Schema.Types.ObjectId, required: true, index: true },
+  credId: { type: String, required: true, unique: true },
+  publicKey: { type: String, required: true },
+  counter: { type: Number, required: true },
+  device: { type: String, required: true },
+}, { timestamps: true });
+
+const pushSchema = new Schema({
+  userId: { type: Schema.Types.ObjectId, required: true, index: true },
+  memberId: { type: Schema.Types.ObjectId, default: null },
+  endpointMac: { type: String, required: true, unique: true },
+  subEnc: { type: String, required: true },
 }, { timestamps: true });
 
 const documentSchema = new Schema({
@@ -130,6 +188,11 @@ function model<S extends Schema>(name: string, schema: S) {
 
 export const User = model("User", userSchema);
 export const Session = model("Session", sessionSchema);
+export const Phone = model("Phone", phoneSchema);
+export const Member = model("Member", memberSchema);
+export const Ask = model("Ask", askSchema);
+export const Passkey = model("Passkey", passkeySchema);
+export const Push = model("Push", pushSchema);
 export const Doc = model("Document", documentSchema);
 export const Share = model("Share", shareSchema);
 export const Counter = model("Counter", counterSchema);
@@ -139,4 +202,7 @@ export const Alert = model("Alert", alertSchema);
 export const Rate = model("Rate", rateSchema);
 
 export type UserDoc = HydratedDocument<InferSchemaType<typeof userSchema>>;
+export type PhoneDoc = HydratedDocument<InferSchemaType<typeof phoneSchema>>;
+export type MemberDoc = HydratedDocument<InferSchemaType<typeof memberSchema>>;
+export type AskDoc = HydratedDocument<InferSchemaType<typeof askSchema>>;
 export type IncidentDoc = HydratedDocument<InferSchemaType<typeof incidentSchema>>;

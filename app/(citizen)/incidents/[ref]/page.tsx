@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { closeIncident, showSimCode, submitIncident } from "@/app/actions/citizen";
+import { lockPhones } from "@/app/actions/sos";
 import { ActionForm } from "@/components/action-form";
 import { PrintButton } from "@/components/print-button";
 import { Live } from "@/components/live";
@@ -15,6 +16,7 @@ import { unseal } from "@/lib/crypto";
 import { CATEGORIES, OPERATORS, STATUS, when } from "@/lib/labels";
 import { Incident } from "@/lib/models";
 import { stepsFor } from "@/lib/playbook";
+import { lockStates } from "@/lib/phone";
 import { planOf } from "@/lib/plan";
 
 export const metadata: Metadata = { title: "Recovery" };
@@ -23,7 +25,7 @@ const count = (n: number | null | undefined, one: string) => `${n || "No"} ${one
 
 export default async function IncidentPage({ params }: PageProps<"/incidents/[ref]">) {
   const { ref } = await params;
-  const { user } = await requireCitizen();
+  const { user, session } = await requireCitizen();
   const incident = await Incident.findOne({ ref, userId: user._id });
   if (!incident) notFound();
   const at = `incident:${incident._id}`;
@@ -54,7 +56,9 @@ export default async function IncidentPage({ params }: PageProps<"/incidents/[re
   // eslint-disable-next-line react-hooks/purity -- rendered per request on the server
   const slow = incident.status === "submitted" && Date.now() - incident.submittedAt!.getTime() > 600_000;
   const asked = (b: { requestedAt?: Date | null; confirmedAt?: Date | null } | null | undefined, title: string, done: string): Track[] => !b?.requestedAt ? [] : [b.confirmedAt ? { state: "done", title: done, text: "Call to check it's really off." } : { state: "waiting", title, text: "Not confirmed. Call them too." }];
+  const phones = sos && !closed ? await lockStates(user._id, session._id) : [];
   const tracks: Track[] = [
+    ...phones.map((p, i) => ({ ...p, action: i === phones.findIndex((x) => x.state !== "waiting") ? <ActionForm action={lockPhones} submit={p.title.endsWith("isn't locked") ? "Lock it" : "Lock it again"} look="btn-plain">{null}</ActionForm> : undefined })),
     ...(incident.auto ? [{ state: "done" as const, title: "AEGIS is locked", text: `${count(incident.auto.sessions, "other device")} signed out. ${count(incident.auto.shares, "shared link")} ended.` }] : []),
     incident.status === "private" ? { state: "you", title: "Not sent to a desk yet", text: "Only you can see this report." }
       : incident.status === "submitted" ? { state: slow ? "you" : "waiting", title: slow ? "No desk has answered" : "Report sent to the desk", text: slow ? "Don't wait for them. Do the steps below yourself." : "Waiting for a person to accept it." }

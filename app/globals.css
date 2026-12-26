@@ -20,6 +20,8 @@
   body { @apply bg-white font-sans text-[1.0625rem] leading-normal text-ink; }
   h1, h2, h3 { text-wrap: balance; }
   h1 { @apply text-[2.125rem] leading-[1.08] font-semibold tracking-[-0.015em] sm:text-[2.875rem]; }
+  /* Vowel signs above and below the line need more room. */
+  [lang="ne"] :is(h1, h2) { line-height: 1.25 !important; }
   h2 { @apply text-[1.5rem] leading-[1.15] font-semibold tracking-[-0.01em]; }
   h3 { @apply text-lg leading-snug font-semibold; }
   p { text-wrap: pretty; }
@@ -62,6 +64,11 @@ dialog.sheet[open]::backdrop { background: rgb(16 17 20 / 0.5); }
   dialog.sheet[open]::backdrop { background: rgb(16 17 20 / 0); }
 }
 @media (min-width: 640px) { dialog.sheet { margin: auto; } }
+
+/* A line that keeps moving while someone waits for an answer. */
+@keyframes waiting { from { transform: translateX(-100%); } to { transform: translateX(250%); } }
+.waiting { display: block; height: 4px; max-width: 32rem; overflow: hidden; background: rgb(255 255 255 / 0.25); }
+.waiting::after { content: ""; display: block; height: 100%; width: 40%; background: white; animation: waiting 1.6s var(--ease-out) infinite; }
 
 @keyframes stamp { from { transform: rotate(6deg) scale(1.9); opacity: 0; } 60% { opacity: 1; } to { transform: rotate(-8deg) scale(1); } }
 .stamp-in { animation: stamp 0.38s cubic-bezier(0.5, 0, 0.9, 0.5) 0.35s backwards; }

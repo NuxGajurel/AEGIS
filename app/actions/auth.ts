@@ -14,7 +14,7 @@ import { env } from "@/lib/env";
 import { checkbox, optional, parse, text, type State } from "@/lib/form";
 import { isLeaked } from "@/lib/leaked";
 import { sendMail } from "@/lib/mail";
-import { Counter, Doc, Event, Incident, Session, Share, User, type UserDoc } from "@/lib/models";
+import { Ask, Counter, Doc, Event, Incident, Member, Passkey, Phone, Push, Session, Share, User, type UserDoc } from "@/lib/models";
 import { checkTotp, newTotpSecret } from "@/lib/totp";
 
 const HOUR = 3_600_000;
@@ -199,7 +199,7 @@ export async function deleteAccount(_: State, form: FormData): Promise<State> {
   const userId = me.user._id;
   // Access goes first, so a failure part-way never leaves data reachable.
   await Session.deleteMany({ userId });
-  await Promise.all([Share.deleteMany({ userId }), Counter.deleteMany({ userId }), Doc.deleteMany({ userId }), Incident.deleteMany({ userId }),
+  await Promise.all([Share.deleteMany({ userId }), Counter.deleteMany({ userId }), Doc.deleteMany({ userId }), Incident.deleteMany({ userId }), Phone.deleteMany({ userId }), Member.deleteMany({ userId }), Ask.deleteMany({ userId }), Passkey.deleteMany({ userId }), Push.deleteMany({ userId }),
     // What officials did stays on the log; the citizen's own trail goes with them.
     Event.deleteMany({ subjectId: userId, official: false })]);
   await User.deleteOne({ _id: userId });

@@ -4,12 +4,12 @@ import { revalidatePath } from "next/cache";
 import { Types } from "mongoose";
 import { z } from "zod";
 import { allow, clientIp, record, requireCitizen } from "@/lib/auth";
-import { mac, newCode, newToken, seal, sealFile, unseal, unsealFile } from "@/lib/crypto";
+import { checkPassword, mac, newCode, newToken, seal, sealFile, unseal, unsealFile } from "@/lib/crypto";
 import { db } from "@/lib/db";
 import { checkbox, id, optional, parse, text, type State } from "@/lib/form";
 import { readPhoto, stampCopy } from "@/lib/images";
 import { ACCOUNT_KINDS, CATEGORIES, DOC_KINDS, OPERATORS, when } from "@/lib/labels";
-import { Counter, Doc, Incident, Session, Share, User } from "@/lib/models";
+import { Counter, Doc, Incident, Phone, Session, Share, User } from "@/lib/models";
 import { stepsFor } from "@/lib/playbook";
 import { lockDown, sendReport } from "@/lib/sos";
 
@@ -190,6 +190,20 @@ export async function showSimCode(_: State, form: FormData): Promise<State> {
   if (!sim?.codeEnc) return { error: GONE };
   await record({ user, subjectId: user._id, action: "sim.code", text: "Viewed a SIM security code" });
   return { code: unseal(sim.codeEnc, `sim:${sim._id}:code`) };
+}
+
+/** Needs the password: a thief signed in on the phone must not be able to free it. */
+export async function removePhone(_: State, form: FormData): Promise<State> {
+  const { user } = await requireCitizen();
+  const { data, error } = parse(z.object({ id, password: z.string().max(200) }), form);
+  if (error !== undefined) return { error };
+  if (!(await allow(`confirm:${user._id}`, 10, HOUR / 4))) return { error: "Too many attempts. Wait 15 minutes, then try again." };
+  if (!(await checkPassword(data.password, user.passwordHash))) return { error: "That password isn't right." };
+  const r = await Phone.deleteOne({ _id: data.id, userId: user._id });
+  if (!r.deletedCount) return { error: GONE };
+  await record({ user, subjectId: user._id, action: "phone.removed", text: "Removed a phone. SOS can't lock it any more" });
+  revalidatePath("/settings");
+  return { ok: "Removed." };
 }
 
 export async function endOtherSessions(_: State, form: FormData): Promise<State> {

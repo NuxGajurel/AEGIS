@@ -28,7 +28,7 @@ export default async function Emergency() {
         <Link href="/home" className="flex min-h-11 items-center self-start pt-1 font-semibold underline decoration-1 underline-offset-4">Not now</Link>
         <div><h1 className="sm:text-6xl!">Phone stolen?</h1>
           <ul className="mt-4 space-y-1 text-lg">{does.map((d) => <li key={d}>{d}</li>)}</ul>
-          {!auto && <p className="mt-4 max-w-md">You&apos;ll choose what to send to the desks afterwards. <Link href="/home" className="font-semibold underline underline-offset-4">Set up a trusted person</Link> to make it automatic.</p>}</div>
+          {!auto && <p className="mt-4 max-w-md">You&apos;ll choose what to send to the desks afterwards. <Link href="/ready" className="font-semibold underline underline-offset-4">Set up a trusted person</Link> to make it automatic.</p>}</div>
         <HoldForm action={pressSos} label="Hold for SOS: my phone was stolen">
           {user.sims.length > 1 && <fieldset><legend className="mb-2 font-semibold">Which SIM was in it?</legend><div className="flex flex-wrap gap-2">{user.sims.map((s, i) => <label key={String(s._id)} className="flex min-h-11 cursor-pointer items-center rounded-[4px] border border-white/70 px-4 pt-1 font-semibold has-checked:bg-white has-checked:text-ink has-focus-visible:outline-3"><input type="radio" name="sim" value={String(s._id)} defaultChecked={i === 0} className="sr-only" />{unseal(s.numberEnc, `sim:${s._id}:number`)}, {OPERATORS[s.operator].replace(/^.*\((.+)\)$/, "$1")}</label>)}</div></fieldset>}
         </HoldForm>

@@ -25,6 +25,8 @@ export const env = {
   /** Public address, like https://aegis.example.com. Used for links in emails. */
   get appUrl() { return (process.env.APP_URL ?? "").replace(/\/+$/, ""); },
   get mailFrom() { return process.env.MAIL_FROM || "AEGIS <no-reply@localhost>"; },
+  /** Keys for browser notifications. Without them the pages still update, but nothing pops up. */
+  get vapid() { const publicKey = process.env.VAPID_PUBLIC_KEY, privateKey = process.env.VAPID_PRIVATE_KEY; return publicKey && privateKey ? { subject: process.env.VAPID_SUBJECT || env.appUrl || "https://example.com", publicKey, privateKey } : null; },
   /** Leaked-password lookup. Gets five characters of a hash, never a password. */
   get leakedUrl() { return process.env.LEAKED_PASSWORDS_URL || "https://api.pwnedpasswords.com/range/"; },
   /** Header holding the visitor's address, set by a proxy you trust. */

@@ -93,7 +93,8 @@ export function ShareLink({ path }: { path: string }) {
   return (
     <div className="mt-3 box p-5">
       <p className="font-mono text-sm break-all">{full}</p>
-      <button type="button" className="btn mt-3" onClick={() => navigator.clipboard.writeText(full).then(() => setSaid("Copied"), () => setSaid("Copy it by hand"))}>{said || "Copy link"}</button>
+      {path.startsWith("/f/") && <a className="btn mt-3 mr-2" target="_blank" rel="noreferrer" href={`https://wa.me/?text=${encodeURIComponent(`If you ever get a message from me asking for money, check here first:\n${full}`)}`}>Send on WhatsApp</a>}
+      <button type="button" className={`btn mt-3 ${path.startsWith("/f/") ? "btn-plain" : ""}`} onClick={() => navigator.clipboard.writeText(full).then(() => setSaid("Copied"), () => setSaid("Copy it by hand"))}>{said || "Copy link"}</button>
     </div>
   );
 }

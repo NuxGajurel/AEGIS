@@ -1,66 +1,102 @@
-# Explaining AEGIS to the mentors
+# Pitching AEGIS
 
-## The one-sentence pitch
+## One sentence
 
-> Most online crime in Nepal happens to people, not computers: a fake link, a hacked friend, a stolen phone. AEGIS shows you the trick before you pay, lets family check it's really you, and locks a thief out with one button.
+> Your brother messages: "Emergency, send Rs 50,000." It's his real account. **Is it really him?** AEGIS asks him on his own phone, and only his fingerprint can say yes.
 
-## The problem, with sources
+## The 60-second demo
 
-| What we found | Source |
-|---|---|
-| 20,526 cybercrime complaints in Nepal in fiscal year 2082/83 (mid-July 2025 to mid-July 2026). 161 cases filed, 155 people arrested. | [The Mainstream, Aug 2026](https://themainstream.co.in/nepal-records-over-20000-cybercrime/) |
-| Online fraud complaints rose from 4,154 (2080/81) to 7,740 (2081/82), then 7,799 in 11 months of 2082/83. | [Ratopati, July 2026](https://english.ratopati.com/story/69286/the-scope-of-online-fraud-is-increasing-16-ways-people-are-being-cheated) |
-| 115 people lost over Rs 2.29 crore to free-football links. | Same article |
-| Hacked accounts are used to ask friends and family for money. | [TechPana](https://techpana.com/en/scammer-target-apf-ex-chief-santakumar-basnet-whatsapp-hacked/), [Hamro Patro](https://www.hamropatro.com/en/news/detail/1261211517361581-teen-arrested-for-hacking-facebook-accounts-to-defraud-victims-friends) |
-| Worldwide: people are involved in about 62% of breaches. | [Verizon 2026 report](https://www.verizon.com/about/news/breach-industry-wide-dbir-finds) |
-| United States: over 1 million complaints and about $20.9 billion lost in 2025. Phishing was the most common complaint. | [SecurityWeek on the FBI report](https://securityweek.com/fbi-cybercrime-losses-neared-21-billion-in-2025) |
-| Worldwide: 23% of adults surveyed lost money to scams in a year. | [Global Anti-Scam Alliance 2025](https://gasa.org/knowledge-base/blog/global-scams-on-the-rise-over-half-of-adults-worldwide-report-scam-encounters) |
-
-These are press reports of police figures. Read the originals before quoting them on a slide. Fraud complaints and all cybercrime complaints are different counts, so don't add them up.
-
-## Why not just go to an office?
-
-An office can check **who you are**. It can't help when a fake message arrives at ten at night, or a "brother" abroad needs money in five minutes. Those are the problems AEGIS answers by itself:
-
-| Problem | What AEGIS does by itself | Needs a partner? |
-|---|---|---|
-| Fake links, prizes, jobs, parcels, loans, OTP requests | Reads the message on your device and says why it's fake | No |
-| A hacked account asks family for money | Asks the real person. "Yes" needs their password | No |
-| Leaked and reused passwords | Refuses them when you join or reset, and checks any other for you | No. Uses the free Have I Been Pwned list |
-| Stolen phone | One hold signs the thief out, ends shared copies and alerts your person | No |
-| Reporting takes effort | Writes the police complaint and gives steps for that crime | No. You still hand it in |
-| Blocking the SIM, freezing the bank | Sends the request to a desk | **Yes. Simulated today** |
-| Proving an original document | An official compares it in person | **Yes. We don't replace the visit** |
-
-It can't stop attacks on banks' or government servers. That is their work, not a citizen app's.
-
-## The five-minute demo
-
-Use two browsers, such as Chrome and Edge, because two tabs share one sign-in. Reset the fictional data first with `npm run seed -- --reset`. This deletes everything in your local database.
+You need two phones and the site online (see the README). Phone A is the family: open Sita's code from `/demo`. Phone B is Asha: the AEGIS app, signed in and set up.
 
 | Time | Do this | Say this |
 |---|---|---|
-| Before you start | Open `/check`. Tap **Fake bank**, then **Parcel**. | "It answers as you paste, in Nepali too. The message never leaves the phone." |
-| 0:00 | Front page. Point at the lock screen, then hold **SOS**. | "A thief reads your bank codes without unlocking anything. This is what one press changes. The last two are requests, and we say so." |
-| 0:40 | Browser A: sign in as **Citizen**. Point at the empty dashed place. | "An empty place is something you'd be asked for and don't have. You fill it before the theft, not after." |
-| 1:10 | Tap **Trusted person**. Copy the link. | "Your phone is gone, so someone else needs the button. Sita has no account, only this link." |
-| 1:30 | Browser B: open the link. Hold **SOS**. | "One press. Nobody typed a form." |
-| 2:00 | Browser A: refresh. It asks you to sign in. | "Asha's stolen phone is signed out too. That is the thief losing access." |
-| 2:20 | Sign in again and open the recovery. | "The report, SIM request and bank request went out by themselves." |
-| 2:50 | Browser B: sign in as **Coordination desk**. Open the report, press **Accept**. | "Browser A updates within about eight seconds. Asha knows a person has it." |
-| 3:20 | Browser B: sign in as **Mobile operator**. | "They see a number to block, and no name. Each desk gets only its part." |
-| 4:00 | Browser A: **Documents**, **Add**, use a blurry photo, then a clear one. | "A blurred copy is useless at a counter. We say so before the trip." |
-| 4:40 | Close on the limits below. | "Here's what is real, and what needs a partner." |
+| 0:00 | Hand phone A to a judge. Show the scam message on a slide or another phone. | "This is your sister Asha. She works in Qatar. It's her real account. **Would you send it?**" Wait for the answer. |
+| 0:15 | The judge types 50,000 and taps **Ask Asha**. | "You don't ask in the chat. The thief is in the chat." |
+| 0:20 | Phone B rings. Show the question. | "Asha's own phone asks her, wherever she is." |
+| 0:30 | Tap **No, it wasn't me**. The judge's phone turns red. | "It isn't Asha. And her mother's phone turned red too, in Nepali, before the thief wrote to her." |
+| 0:45 | Ask again. This time press **Yes** with the fingerprint. | "Yes needs her finger. A stolen password can't say it. And it's yes to this amount and this account only." |
 
-## Every feature, and why it exists
+Practise it five times. **Backup:** the front page plays the same story in 3D with no phones and no accounts.
+
+## The problem
+
+- Nepal Police warn about hacked WhatsApp accounts asking relatives for urgent money ([TechPana](https://techpana.com/en/nepal-police-warns-public-amid-rise-in-whatsapp-hacking-and-online-fraud-cases/)). Reports link it to Nepalis working in West Asia ([OnlineKhabar](https://english.onlinekhabar.com/cyber-fraud-surges-targeting-nepalis.html)).
+- Families abroad sent home Rs 2.36 trillion in fiscal year 2025/26 ([OnlineKhabar](https://english.onlinekhabar.com/remittances-nepal-2026.html)). That is the flow a thief wants to get into.
+- Online fraud complaints rose from 4,154 (2080/81) to 7,740 (2081/82), then 7,799 in 11 months of 2082/83 ([Ratopati](https://english.ratopati.com/story/69286/the-scope-of-online-fraud-is-increasing-16-ways-people-are-being-cheated)).
+
+Open each link before you put a number on a slide. We found **no confirmed Nepali case** of money lost to a copied family voice, so pitch hacked accounts. Mention voices only as what comes next.
+
+## How it works
+
+1. Asha adds her family. Each person gets a private link, in Nepali or English. They need no app and no account.
+2. A message asks for money. Sita opens her link, types the amount and account, and taps **Ask**.
+3. The question goes to Asha's own phone, not to the chat.
+4. **No** is one tap. Every family phone shows the warning.
+5. **Yes** is a signature. Asha's phone holds a secret key that opens only with her fingerprint. It signs this question, amount and account. The server checks the signature.
+6. **No answer** means "Don't send yet".
+
+## Why it's different
+
+| Instead of | The gap | AEGIS |
+|---|---|---|
+| Calling | They're asleep or at work, the "new number" is the thief's, a voice can be copied | The question waits on their own phone. We still say: call too |
+| A family code word | Whoever reads your old chats can read it | Nothing to read or steal |
+| Google's Key Verifier | Checks a contact's encryption keys, not whether they asked for money | Confirms this payment |
+| A scam detector | The message comes from a real account and looks normal | Doesn't judge the message. Asks the person |
+| An office or the police | Closed at night, and slower than the thief | Answers before the money moves |
+
+We searched and found no app that does this. We may have missed one, so say "we didn't find one", never "nobody does this".
+
+## Questions they will ask
+
+**What if the thief knows Asha's password?**
+Once her fingerprint is set up, the password can't say yes. Adding another device needs the password, alerts Asha if she allowed notifications, and for a day the family sees "They added that phone today. Call."
+
+**What if the thief has her phone too?**
+They need her finger. If they add their own, Android destroys the key. And after SOS nobody can say yes at all.
+
+**What if someone forces her to say yes?**
+We can't stop that. For a large amount, call as well.
+
+**What if she says yes and the thief changes the account number?**
+The yes names the account Sita typed. A different account is a new question.
+
+**Why would she install it?**
+She does it for her mother, not for herself. Once, in about two minutes. On an iPhone the website is enough.
+
+**How would it grow?**
+Every person who joins sends a link to the people who would pay for them. The family sees it work, and wants it the other way round too.
+
+**Who pays?**
+Free for families. Remittance companies and wallets could show the same question before a transfer. That's an idea: no company has agreed to anything.
+
+**Can you read the messages?**
+There are none. We store a question, an amount and an account number for 30 days. The account number is encrypted; the amount is not.
+
+**Is it secure?**
+32 tests attack the finished app: forged fingerprints, replayed answers, changed amounts, stolen passwords, other people's links. That's evidence, not proof.
+
+## Say this before they find it
+
+- It can't get money back, and it doesn't stop a transfer. It gives a true answer before one.
+- The person being asked about must set it up **before** the thief arrives.
+- The Android app is a test build, tried on one phone. It isn't on the Play Store. There is no iPhone app; iPhones use the website.
+- The site trusts the app when it says its key needs a fingerprint. Checking the phone's hardware certificate is the next step.
+- Warnings pop up on family phones only if they allowed them. Otherwise they see it when they open the link.
+- The Nepali text needs a native speaker's review.
+- The police, bank and operator desks in the code are simulated. They aren't part of this pitch.
+
+## The rest of the app
+
+Mention these only if asked. They support the main idea.
 
 | Feature | The problem | What it does | How it works |
 |---|---|---|---|
 | **Scam check** (`/check`) | Most people are tricked, not hacked. | Paste or share a message. It names each trick and what to do. No account needed. | About 25 written rules plus a list of real sites. It runs in the browser, with no AI. "No known signs" never means "safe". |
-| **Is it really them?** | Hacked accounts ask family for money. | The trusted person presses **Ask**. The owner answers inside AEGIS. | "Yes" needs the password, so a thief holding the unlocked phone can't vouch for themselves. Answers expire after a day. |
 | **Leaked-password check** | One leak opens many accounts. | Refuses leaked passwords when you join or reset. | Only 5 characters of a SHA-1 hash are sent. If the service is down, you can still continue. |
 | **Written complaint** | Victims don't know what to write. | Your report becomes a complaint with blanks for the payment details. | Uses only what you typed. Nothing is sent for you. |
 | **SOS button** | Victims face many separate calls and forms. | One hold signs out devices, ends shared links, reports, and asks for the SIM and bank blocks. | One server function, `raiseSos`. A lock in the database means two presses make one report. |
+| **Phone lock** (Android app) | Signing out of AEGIS doesn't stop a thief using the bank app. | SOS locks the stolen phone's screen, so every app is behind the PIN. | Android's device admin, with only the "lock screen" power. While the screen is on, the phone asks AEGIS every 5 seconds. "Locked" is shown only after the phone reports it. |
 | **Trusted person** | You can't press a button on a phone you don't have. | A private link that presses SOS for you, then becomes their to-do list. | A 256-bit random link, looked up by its keyed hash. It can be cancelled. |
 | **Permission in advance** | Automatic must not mean without consent. | You agree once to what SOS may send. Without that, SOS only locks AEGIS. | A dated consent on the account, checked at each press. |
 | **Live tracker** | "Did anyone get it?" | Shows what's done, waiting, or needs you. After 10 minutes without an answer it tells you not to wait. | The page asks the server for changes every 8 seconds. |
@@ -75,15 +111,6 @@ Use two browsers, such as Chrome and Edge, because two tabs share one sign-in. R
 | **Alerts** | Scams spread quickly. | The coordination and cyber crime desks publish warnings. | Shown on every citizen's home page. |
 | **3D guide** (`/guide`) | Instructions get skipped. | You try each part instead of reading a manual. | The same scenes the app uses. |
 
-## What happens after SOS
-
-1. **AEGIS, at once:** other devices signed out, shared links ended, unused counter codes deleted.
-2. **Trusted person:** warns the family, calls the operator, and lends you a phone.
-3. **Coordination desk:** accepts, calls to confirm it's real, and follows it. It can pass the report to the cyber crime desk.
-4. **Operator desk and bank desk:** check the owner and block in *their own* systems, then record a reference. Your step ticks itself.
-5. **You:** do what only you can, such as locking the phone through Google or Apple.
-6. **It's over:** you close the report. A false alarm ends the same way.
-
 ## What we built it with
 
 | Tool | What it does here | Why this one |
@@ -93,46 +120,15 @@ Use two browsers, such as Chrome and Edge, because two tabs share one sign-in. R
 | Tailwind CSS 4 | Styling | Small and consistent |
 | three.js | The 3D models, drawn in code | No downloaded models. It loads only near the screen, and never on the emergency page. |
 | sharp | Reads, cleans and watermarks photos | Re-encoding removes GPS location |
+| WebAuthn (SimpleWebAuthn) | Fingerprint, face or PIN answers in any browser, iPhone too | The open standard behind passkeys |
+| Android Keystore | The app's own answer key | It lives in the phone's secure hardware and signs only after a fingerprint |
+| web-push | Warnings on family phones | A web standard, with no tracking service of ours |
 | zod | Checks every form on the server | Never trust the browser |
 | nodemailer | Email codes and SOS emails | Works with any mail provider |
 | qrcode | Setup code for two-step sign-in | |
+| Kotlin, with no added libraries | The Android app | Ringing at once and locking a screen need a real app. The rest of the app shows the website. |
 | Node's built-in crypto | Encryption and password hashing | No home-made cryptography |
 | Anek Devanagari, Mukta | Fonts with proper Nepali | |
 
-**Sign-in is our own code, and it's real:** passwords are hashed with scrypt, sessions are random tokens stored only as hashes, and officials need an authenticator app outside demo mode. With a mail server connected, new accounts must confirm their email.
 
-## Questions they will ask
-
-**Offices check people in person. Why use this?**
-We agree with the offices. AEGIS covers the hours before they open, stops a wasted trip with an unreadable photo, and keeps proof that the original was seen.
-
-**Can you really block a SIM?**
-No, and the app says so. Only NTC or Ncell can. We send the request to a desk that is simulated today, and show the number to call. The agreement we'd need is in the README.
-
-**What if the thief presses SOS or gets the link?**
-SOS only locks things and sends a report. It shows no documents, codes or account names. The thief would be signing themselves out.
-
-**What about false alarms?**
-You have to hold the button. The coordination desk confirms by voice, the link can start SOS three times a day at most, and you can cancel the link.
-
-**Can the government read my documents?**
-No desk can browse documents. An official needs your code, gets 10 minutes, and you see it in your history.
-
-**Can you read them?**
-Whoever runs the server technically could, because it holds the keys. That's what lets you back in from a borrowed phone. Before real use we'd move the keys to a managed key service.
-
-**Does the photo check detect fakes?**
-No. It checks whether a photo can be read. Only a person holding the original can say it's genuine.
-
-**How do you know it's secure?**
-20 tests attack the finished app: reading other people's data, reusing codes, guessing, and cross-site requests. That's evidence, not proof. An independent test comes before real documents.
-
-## Say this before they find it
-
-- No office, bank, police unit or operator is connected.
-- Ncell's 9005 and Khalti's number aren't confirmed on their own websites.
-- The photo check was tuned on generated samples.
-- The scam check will miss new tricks and can be wrong. It was tested on 40 or so example messages we wrote, not on real reports.
-- The question "is it really them?" reaches the owner by email only when a mail server is connected. Otherwise they see it when they open AEGIS.
-- Sharing a message straight into AEGIS works on Android with the app installed. We tested the hand-over in Edge on Windows, not on a phone. iPhones need copy and paste.
-- The Nepali text needs a native speaker's review.
+**Sign-in is our own code:** passwords are hashed with scrypt, and sessions are random tokens stored only as hashes. With a mail server connected, new accounts must confirm their email.

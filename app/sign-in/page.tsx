@@ -24,7 +24,7 @@ export default async function SignIn({ searchParams }: PageProps<"/sign-in">) {
           </ActionForm>
           <p className="mt-6 flex flex-wrap gap-x-6"><Link className="link flex min-h-11 items-center" href="/reset">Use a rescue code</Link><Link className="link flex min-h-11 items-center" href="/join">Create account</Link></p>
         </div>
-        {demo && <div className="order-first lg:order-none"><DemoSignIn people={DEMO_PEOPLE} password={demo} next={emergency ? "emergency" : ""} /></div>}
+        {demo && <div className="order-first lg:order-none"><DemoSignIn people={DEMO_PEOPLE.slice(0, 1)} password={demo} next={emergency ? "emergency" : ""} /><details className="mt-4"><summary className="link inline-flex min-h-11 items-center">Simulated desks</summary><div className="mt-2"><DemoSignIn people={DEMO_PEOPLE.slice(1)} password={demo} next="" /></div></details></div>}
       </div>
     </Page></>;
 }

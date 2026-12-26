@@ -6,6 +6,7 @@ import { mac, newCode, seal, unseal } from "./crypto";
 import { db } from "./db";
 import { env } from "./env";
 import { sendMail } from "./mail";
+import { orderLock } from "./phone";
 import { planOf } from "./plan";
 import { Counter, Incident, Session, Share, User, type IncidentDoc, type UserDoc } from "./models";
 import { stepsFor } from "./playbook";
@@ -58,7 +59,7 @@ export async function raiseSos(user: UserDoc, o: { by: string; keepSession?: Typ
   if (!got.modifiedCount) {
     for (let i = 0; i < 20; i++) { const open = await openSos(user._id).select("ref"); if (open) return open.ref; await new Promise((r) => setTimeout(r, 150)); }
   }
-  const locked = await lockDown(user._id, o.keepSession);
+  const [locked] = await Promise.all([lockDown(user._id, o.keepSession), orderLock(user._id, o.keepSession)]);
   let incident = await openSos(user._id);
   if (!incident) {
     const _id = new Types.ObjectId(), sim = user.sims.find((s) => String(s._id) === o.simId) ?? user.sims[0];

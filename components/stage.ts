@@ -8,7 +8,7 @@ import { ALARM, INK, paper as drawPaper } from "./paper";
 
 type V3 = [number, number, number];
 export type Pose = { p?: V3; r?: V3; s?: number };
-export type SceneName = "theft" | "kit" | "photo" | "counter" | "sos";
+export type SceneName = "ask" | "theft" | "kit" | "photo" | "counter" | "sos";
 export type Handle = {
   show(mode: string): void;
   /** Theft scene: 0 is what a thief reads, 1 is after SOS. */
@@ -166,7 +166,57 @@ export function mountScene(canvas: HTMLCanvasElement, name: SceneName, mode: str
   let apply: (mode: string) => void, raise: ((key: string | null) => void) | null = null;
   let target = new THREE.Vector3(0, 0.9, 0), eye = new THREE.Vector3(0, 2, 6), widthNeeded = 4;
 
-  if (name === "theft") {
+  if (name === "ask") {
+    // Two phones. The question flies to the real person, and only their answer comes back.
+    const lines = (c: CanvasRenderingContext2D, rows: string[], x: number, y: number, gap: number, max: number) => rows.forEach((t, i) => c.fillText(t, x, y + i * gap, max));
+    const chat = (paid: boolean): Draw => (c, w, h) => {
+      fill(c, "#fff", w, h); c.fillStyle = "#ededed"; c.fillRect(0, 0, w, 128);
+      c.fillStyle = INK; c.beginPath(); c.arc(62, 84, 28, 0, 7); c.fill(); c.fillStyle = "#fff"; c.textAlign = "center"; c.font = `700 32px ${font}`; c.fillText("A", 62, 96);
+      c.textAlign = "left"; c.fillStyle = INK; c.font = `700 34px ${font}`; c.fillText("Asha", 106, 96);
+      const said = (rows: string[], y: number, mine: boolean) => { const bh = rows.length * 42 + 34, bw = 340, x = mine ? w - bw - 22 : 22; c.fillStyle = mine ? INK : "#ededed"; c.beginPath(); c.roundRect(x, y, bw, bh, 22); c.fill(); c.fillStyle = mine ? "#fff" : INK; c.font = `600 31px ${font}`; lines(c, rows, x + 22, y + 52, 42, bw - 40); return y + bh + 18; };
+      let y = said(["Are you there?", "It's an emergency."], 160, false); y = said(["Please send Rs 50,000", "right now. I'll explain", "later."], y, false);
+      if (paid) { y = said(["Sent Rs 50,000"], y, true); said(["Send 50,000 more"], y, false); }
+    };
+    const plain = (bg: string, ink: string, big: string[], small: string[], size = 78): Draw => (c, w, h) => { fill(c, bg, w, h); c.fillStyle = ink; c.textAlign = "center"; c.font = `700 ${size}px ${font}`; lines(c, big, w / 2, h / 2 - (big.length - 1) * size * 0.5, size * 1.02, w - 50); c.font = `500 32px ${font}`; lines(c, small, w / 2, h / 2 + big.length * size * 0.5 + 44, 42, w - 50); };
+    const print = (c: CanvasRenderingContext2D, x: number, y: number, r: number) => { c.lineWidth = r * 0.11; c.lineCap = "round"; for (let i = 1; i <= 5; i++) { c.beginPath(); c.ellipse(x, y, r * i * 0.19, r * i * 0.235, 0, Math.PI * (0.78 + i * 0.03), Math.PI * (2.22 - i * 0.05)); c.stroke(); } c.beginPath(); c.moveTo(x, y); c.lineTo(x, y + r * 0.75); c.stroke(); };
+    const asleep: Draw = (c, w, h) => { wall(c, w, h); c.fillStyle = "#fff"; c.textAlign = "center"; c.font = `600 116px ${font}`; c.fillText("21:04", w / 2, 230); c.font = `500 30px ${font}`; c.fillText("Asha's own phone", w / 2, 280); };
+    const asked = (pressed: string): Draw => (c, w, h) => {
+      fill(c, "#fff", w, h); c.fillStyle = INK; c.font = `700 56px ${font}`; lines(c, ["Did you ask", "Sita for", "Rs 50,000?"], 34, 190, 60, w - 60);
+      const key = (y: number, t: string, on: boolean, red: boolean) => { c.fillStyle = on ? (red ? ALARM : INK) : "#fff"; c.strokeStyle = red ? ALARM : INK; c.lineWidth = 5; c.beginPath(); c.roundRect(34, y, w - 68, 104, 14); c.fill(); c.stroke(); c.fillStyle = on ? "#fff" : red ? ALARM : INK; c.textAlign = "center"; c.font = `700 38px ${font}`; c.fillText(t, w / 2, y + 66); c.textAlign = "left"; };
+      key(420, "No, not me", pressed === "no", true); key(544, "Yes, it was me", pressed === "yes", false);
+      c.strokeStyle = pressed === "yes" ? INK : "#bdbdbd"; print(c, w / 2, 745, 74);
+    };
+    const mine = phone(chat(false)), theirs = phone(asleep);
+    const family = ["Aama", "Ram", "Maya"].map((n, i) => ({ o: phone(plain(ALARM, "#fff", ["Don't", "send"], [n], 96)).o, x: [-1.18, 0.06, 1.3][i] }));
+    const slip = card(0.4, 0.26, 0.012, (c, w, h) => { fill(c, "#fff", w, h); edge(c, w, h); c.fillStyle = INK; c.textAlign = "center"; c.font = `700 200px ${font}`; c.fillText("?", w / 2, h / 2 + 76); }, "#fff");
+    const paintSlip = (t: string, bg: string, ink: string) => (slip.userData.paint as (d: Draw) => void)((c, w, h) => { fill(c, bg, w, h); if (bg === "#fff") edge(c, w, h); c.fillStyle = ink; c.textAlign = "center"; c.font = `700 190px ${font}`; c.fillText(t, w / 2, h / 2 + 70, w - 40); });
+    floor.visible = false;
+    target = new THREE.Vector3(0, 0, 0); eye = new THREE.Vector3(0, 0.12, 4.1); widthNeeded = 2.5;
+    const L: V3 = [-0.3, 0, 0.12], R: V3 = [0.62, 0.05, -0.55];
+    arrive(mine.o, { p: [-0.9, -0.7, -1.4], r: [0.5, 0.2 - Math.PI * 2, 0.02] }, 0, 1300);
+    arrive(theirs.o, { p: [1.6, 0.3, -2.2], r: [0, -1.9, 0] }, 250, 1200);
+    let was = "";
+    apply = (m) => {
+      const quiet = m === "message" || m === "paid", danger = m === "no";
+      family.forEach((q, i) => move(q.o, danger ? { p: [q.x, 0.62, -1.5], r: [0, -q.x * 0.12, 0], s: 0.74 } : { p: [q.x, -0.4, -2], s: 0 }, danger ? 900 + i * 160 : 0, { ms: 600 }));
+      move(mine.o, quiet ? { p: L, r: [0, 0.2, 0.02] } : { p: [-0.5, 0, danger || m === "yes" ? 0.2 : -0.1], r: [0, 0.24, 0.02] }, 0, { ms: 800 });
+      move(theirs.o, quiet ? { p: R, r: [0, -0.42, -0.03], s: 0.92 } : { p: [0.52, 0, danger || m === "yes" ? -0.2 : 0.1], r: [0, -0.24, -0.02], s: 0.98 }, 0, { ms: 800 });
+      if (quiet) { mine.paint(chat(m === "paid")); theirs.paint(asleep); move(slip, { p: [-0.3, 0, 0.3], s: 0 }); }
+      else if (m === "asking") {
+        mine.paint(plain(INK, "#fff", ["Don't", "send yet."], ["Asking Asha…"])); paintSlip("?", "#fff", INK);
+        write(slip, [-0.5, 0.1, 0.35, 0, 0, 0, 1]);
+        move(slip, { p: [0.52, 0.1, 0.4], r: [0, Math.PI * 2, 0], s: 0.9 }, 150, { ms: 950, arc: 0.55, then: () => { if (was === "asking") theirs.paint(asked("")); move(slip, { p: [0.52, 0.1, 0.3], s: 0 }, 0, { ms: 200 }); } });
+        if (still) theirs.paint(asked(""));
+      } else {
+        const good = m === "yes", end = good ? plain("#fff", INK, ["Yes, it's", "Asha."], ["Rs 50,000", "Confirmed by fingerprint"]) : plain(ALARM, "#fff", ["It isn't", "Asha."], ["Don't send money."]);
+        theirs.paint(asked(m)); paintSlip(good ? "Yes" : "No", good ? INK : ALARM, "#fff");
+        write(slip, [0.52, 0.1, 0.35, 0, 0, 0, 1]);
+        move(slip, { p: [-0.5, 0.1, 0.45], r: [0, -Math.PI * 2, 0], s: 0.9 }, 250, { ms: 850, arc: 0.55, then: () => { if (was === m) mine.paint(end); move(slip, { p: [-0.5, 0.1, 0.35], s: 0 }, 0, { ms: 200 }); } });
+        if (still || first) mine.paint(end);
+      }
+      was = m;
+    };
+  } else if (name === "theft") {
     // Left: what lands on the lock screen after a theft. Right: what SOS turns it into.
     const NOTES = [
       ["Messages", "Demo Bank: 482913 is your", "code to send Rs 45,000", "AEGIS", "Signed out on this phone", "The thief is out"],

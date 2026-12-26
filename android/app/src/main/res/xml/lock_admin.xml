@@ -1,0 +1,3 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Locking the screen is the only power asked for. Not erasing, not changing the PIN. -->
+<device-admin><uses-policies><force-lock /></uses-policies></device-admin>

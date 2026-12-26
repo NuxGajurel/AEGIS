@@ -1,6 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useDeferredValue, useEffect, useMemo, useState } from "react";
+import { AskInstead } from "./family-memory";
 import { checkMessage, MAX_TEXT, type Verdict } from "@/lib/scam";
 
 const HEAD: Record<Verdict["level"], string> = { scam: "Looks like a scam", careful: "Be careful", code: "This is a one-time code", none: "No known signs of a scam" };
@@ -43,6 +44,7 @@ export function ScamCheck({ report }: { report?: string }) {
         {v.level === "none" && <p className="mt-1 leading-snug">{v.official ? `The link opens ${v.official}'s own site. ` : ""}New tricks appear every week, so this isn&apos;t proof that it&apos;s safe.</p>}
         {v.level === "code" && <p className="mt-1 leading-snug">It opens your account. Anyone who asks you for it is a thief.</p>}</div>
       {v.findings.length > 0 && <ul className="rows border-b border-line">{v.findings.map((f) => <li key={f.key} className="py-3.5"><p className="leading-snug font-semibold">{f.title}</p><p className="leading-snug text-mute">{f.why}</p>{f.quote && <p className="mt-1 font-mono text-sm break-all">{f.quote}</p>}</li>)}</ul>}
+      {v.level !== "code" && <div className="mt-5"><AskInstead key={shown} message={shown} /></div>}
       <h3 className="mt-5">Do this</h3><ul className="mt-1 list-inside list-disc">{v.advice.map((a) => <li key={a}>{a}</li>)}</ul>
       {(bad || v.level === "careful") && report && <Link className="btn btn-plain mt-5" href={report} onClick={() => { try { sessionStorage.setItem("aegis-message", shown.slice(0, 1400)); } catch { /* private mode */ } }}>I already clicked or paid</Link>}
     </div>}</div>
