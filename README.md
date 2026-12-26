@@ -1,36 +1,80 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# AEGIS
 
-## Getting Started
+Act fast when a phone and SIM are stolen in Nepal. Citizens keep their SIM details, account list and ID copies off the phone, and institutions get a desk to handle the reports people choose to send.
 
-First, run the development server:
+**This is a prototype.** No government office, police unit, bank or mobile operator is connected.
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+## Why use it, if offices check people in person?
+
+AEGIS doesn't replace the counter.
+
+| When | What it does |
+|---|---|
+| Before the visit | A theft at night can't wait for an office to open. One SOS press, by you or your trusted person, signs out other devices, ends shared links and sends the requests you agreed to. The checklist shows who to call. |
+| At the counter | The official compares three things: the person, the original, and the saved photo. They can open the photo only with the citizen's one-time code, for 10 minutes. |
+| After the visit | That exact photo is marked as seen. Shared copies carry the recipient and purpose across the picture, and links can be ended. |
+
+## Run it
+
+Needs Node 22.14 or later. No database install needed.
+
+```
+npm install
+npm run dev      # http://localhost:3000
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+The first run writes `.env.local` with random keys, downloads a local MongoDB, starts it and adds fictional people. Data is kept in `.data/`.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+**Demo accounts:** `citizen@`, `triage@`, `documents@`, `telecom@`, `bank@` and `police@demo.test`. The password for all of them is `namaste-aegis`, set as `DEMO_PASSWORD`. The sign-in page has a button for each. To start again with clean data, which deletes everything in the local database, run `npm run seed -- --reset`.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+The demo script, every feature and likely questions are in [MENTORS.md](MENTORS.md). The guide for users is at `/guide`.
 
-## Learn More
+## Test it
 
-To learn more about Next.js, take a look at the following resources:
+```
+npm test            # encryption, codes, photo check, watermark
+npm run build
+npm run test:e2e    # attacks the production build; needs the database: keep "npm run dev" or "npm run db" running
+```
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Deploy it (Vercel and MongoDB Atlas)
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+1. Create an Atlas cluster and a database user limited to one database. Turn on backups.
+2. Import the repository in Vercel. Set `MONGODB_URI`, `DATA_KEY`, `INDEX_KEY` and `DEMO_MODE` from `.env.example`. Use new keys, not your local ones.
+3. Pick the Vercel region closest to the database.
+4. In Atlas, allow Vercel to connect. Without a fixed outgoing address that means allowing all addresses, so the database password must be long and random.
+5. Set `SMTP_URL`, `MAIL_FROM` and `APP_URL` so new accounts confirm their email and SOS can email the trusted person.
+6. After deploying, open `/api/health`. It should say `{"ok":true}`.
+7. Hackathon demo: set `DEMO_MODE=true` and `DEMO_PASSWORD`, then run the seed against that database.
+8. Real officials: `npm run create-official -- name@office.example "Full Name" triage`. They must set up two-step sign-in before the desk opens.
 
-## Deploy on Vercel
+On another host, use `npm run build` and `npm start` behind HTTPS. Set `TRUSTED_IP_HEADER` to turn on limits per address.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## How it is protected
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- **Encryption:** AES-256-GCM on names, contacts, numbers, notes and photos. Each photo has its own key. Every value is tied to its record, so it can't be moved to another.
+- **Sign-in:** scrypt password hashing, hashed session tokens, optional two-step sign-in (required for officials outside demo mode), single-use rescue codes. Nothing is sent by SMS.
+- **Permissions:** checked beside every read and write. Each desk sees only its own reports. No desk can browse documents.
+- **Requests:** strict content security policy with a new nonce per page, cross-site requests refused, attempt limits stored in the database.
+- **Photos:** decoded and re-encoded on the server, which removes location data and hidden content.
+- **Log:** citizens see each time an official opens their report or document.
+
+## Known limits
+
+- The server holds the keys, so whoever runs it could decrypt data. Use a managed key service before handling real documents.
+- Without `SMTP_URL`, email addresses aren't confirmed and SOS sends no email. The recovery page offers Call and Text buttons instead.
+- The blur check was tuned on generated samples, not real document photos. Try it on real ones and adjust `SHARPNESS_FLOOR` in `lib/photo-check.ts`.
+- The Nepali text needs review by a native speaker.
+- Before real use: an independent security test, legal review under Nepal's Individual Privacy Act, 2075, and signed agreements with each institution.
+
+## Phone numbers
+
+They live in `lib/contacts.ts` with a source and a date. Ncell's 9005 and Khalti's number could not be confirmed on the companies' own pages, and the site says so. Check all of them before each release.
+
+## What each SIM operator would need to agree to
+
+- A named team that receives block requests, and how fast it answers.
+- How it proves the caller owns the number. AEGIS passes on a request and does not decide ownership.
+- A reference number returned for each block, which the citizen sees.
+
+The stack is Next.js 16, React 19, Tailwind CSS 4, MongoDB with Mongoose, and three.js. The brief suggested Express, but Next.js already runs the server code, so a second server would add another thing to secure and deploy.

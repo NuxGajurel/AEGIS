@@ -1,0 +1,25 @@
+import type { Metadata } from "next";
+import { Page, PublicHeader } from "@/components/bits";
+
+export const metadata: Metadata = { title: "What we store" };
+
+const rows = [
+  ["Your name and email", "To sign you in", "You. A desk sees your name if you send it a report."],
+  ["Document photos", "So you still have a copy", "You, people you give a link to, and one official for 10 minutes if you give them a counter code."],
+  ["SIM number and security code", "To read to your operator", "You. The operator desk sees the number, not the code, if you ask for a block."],
+  ["Phone name and IMEI", "For a police report", "You"],
+  ["List of accounts", "So you don't forget one", "You. The bank desk sees your name, bank and wallet names and usernames, if you ask for a freeze."],
+  ["Your trusted person", "So someone can press SOS for you", "You. After SOS, the coordination desk sees their name and number. They see your first name, the stolen number and which steps are done."],
+  ["Reports", "To track recovery", "You, until you send one to a desk. Your private step notes are never sent."],
+  ["Access history", "So you can see who opened what", "You. The coordination desk sees what officials did."],
+];
+
+export default function Privacy() {
+  return <><PublicHeader /><Page title="What we store and who can see it" intro="There are no ads, trackers or analytics on this site.">
+    <div className="rows">{rows.map(([a, b, c]) => <div key={a} className="grid gap-x-6 py-4 md:grid-cols-3"><p className="font-semibold">{a}</p><p>{b}</p><p className="text-mute">{c}</p></div>)}</div>
+    <div className="mt-10 max-w-2xl space-y-4"><h2>How it&apos;s protected</h2>
+      <p>Names, numbers, notes and photos are encrypted before they are stored. Each photo has its own key. We remove location data from photos.</p>
+      <p>The service holds the keys, because that is what lets you get back in from a borrowed phone. That means whoever runs the server could technically decrypt data. Officials using the desk can&apos;t.</p>
+      <h2>Deleting</h2><p>You can delete a document or your whole account at any time, and it is removed straight away. Backups kept by the hosting provider expire on their own schedule.</p></div>
+  </Page></>;
+}

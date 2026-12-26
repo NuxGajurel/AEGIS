@@ -1,26 +1,86 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+/* Counter paperwork: white paper, ruled lines, ballpoint blue. Red is only for SOS and errors. */
+@theme {
+  --color-wash: #eef1fa;
+  --color-ink: #15171c;
+  --color-mute: #565b66;
+  --color-line: #cdd1da;
+  --color-stamp: #1f3fae;
+  --color-stamp-deep: #162f86;
+  --color-alarm: #c8102e;
+  --color-alarm-deep: #9c0b22;
+  --color-done: #14704a;
+  --color-warn: #8a5200;
+  --font-sans: var(--font-anek), system-ui, sans-serif;
+  --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+@layer base {
+  html { color-scheme: light; -webkit-text-size-adjust: 100%; }
+  body { @apply bg-white font-sans text-[1.0625rem] leading-normal text-ink; }
+  h1, h2, h3 { text-wrap: balance; }
+  h1 { @apply text-[2.125rem] leading-[1.08] font-semibold tracking-[-0.015em] sm:text-[2.875rem]; }
+  h2 { @apply text-[1.5rem] leading-[1.15] font-semibold tracking-[-0.01em]; }
+  h3 { @apply text-lg leading-snug font-semibold; }
+  p { text-wrap: pretty; }
+  :focus-visible { outline: 3px solid var(--color-stamp); outline-offset: 3px; }
+  button, summary, label[for] { cursor: pointer; }
+  a, button, input, select, textarea { touch-action: manipulation; }
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+@layer components {
+  /* The typeface sits high in its box, so the top padding is a little larger. */
+  .btn { @apply inline-flex min-h-12 items-center justify-center rounded-[4px] border border-transparent bg-stamp px-5 pt-3 pb-2 text-center leading-tight font-semibold text-white transition-colors duration-150 hover:bg-stamp-deep disabled:opacity-50; }
+  .btn-alarm { @apply bg-alarm hover:bg-alarm-deep; }
+  .btn-plain { @apply border-ink bg-white text-ink hover:bg-wash; }
+  .btn-text { @apply min-h-11 border-0 bg-transparent px-0 text-stamp underline decoration-1 underline-offset-4 hover:bg-transparent hover:decoration-2; }
+  .field { @apply block w-full min-h-13 rounded-[3px] border border-[#7d828e] bg-white px-3 pt-3 pb-2 text-base text-ink placeholder:text-mute hover:border-ink focus:border-stamp focus:shadow-[inset_0_0_0_1px_var(--color-stamp)] focus:outline-none; }
+  .label { @apply mb-1 block font-semibold; }
+  .hint { @apply mt-1 block text-[0.9375rem] leading-snug text-mute; }
+  .link { @apply font-semibold text-stamp underline decoration-1 underline-offset-4 hover:decoration-2; }
+  .rows { @apply divide-y divide-line; }
+  .wrap { @apply mx-auto w-full max-w-6xl px-5 sm:px-8; }
+  /* A ruled table, opened by one heavy line. */
+  .ledger { @apply divide-y divide-line border-t-2 border-b border-ink border-b-line; }
+  .box { @apply border border-ink bg-white; }
+  /* The blue desk mat every 3D scene sits on. */
+  .mat { @apply overflow-hidden bg-stamp text-white; }
+  .tabs { @apply flex gap-x-6 overflow-x-auto overflow-y-hidden border-b border-line whitespace-nowrap; }
+  .tab { @apply flex min-h-12 shrink-0 items-center border-b-3 border-transparent pt-1 font-semibold text-mute hover:text-ink aria-current:border-stamp aria-current:text-ink aria-pressed:border-stamp aria-pressed:text-ink; }
+  .chip { @apply flex min-h-11 cursor-pointer items-center rounded-[4px] border border-[#7d828e] bg-white px-4 pt-1 font-semibold select-none hover:border-ink has-checked:border-stamp has-checked:bg-stamp has-checked:text-white has-focus-visible:outline-3 has-focus-visible:outline-offset-3 has-focus-visible:outline-stamp; }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+/* Sheets: up from the bottom on phones, centred on larger screens. */
+dialog.sheet {
+  margin: auto auto 0; width: 100%; max-width: 32rem; max-height: 88dvh; padding: 0; border: 0;
+  border-radius: 0; border-top: 4px solid var(--color-stamp); background: white; color: inherit; overflow: hidden auto; overscroll-behavior: contain;
+  transform: translateY(100%); transition: transform 0.32s var(--ease-out), overlay 0.32s allow-discrete, display 0.32s allow-discrete;
+}
+dialog.sheet[open] { transform: none; }
+dialog.sheet::backdrop { background: rgb(16 17 20 / 0); transition: background 0.32s, overlay 0.32s allow-discrete, display 0.32s allow-discrete; }
+dialog.sheet[open]::backdrop { background: rgb(16 17 20 / 0.5); }
+@starting-style {
+  dialog.sheet[open] { transform: translateY(100%); }
+  dialog.sheet[open]::backdrop { background: rgb(16 17 20 / 0); }
+}
+@media (min-width: 640px) { dialog.sheet { margin: auto; } }
+
+@keyframes stamp { from { transform: rotate(6deg) scale(1.9); opacity: 0; } 60% { opacity: 1; } to { transform: rotate(-8deg) scale(1); } }
+.stamp-in { animation: stamp 0.38s cubic-bezier(0.5, 0, 0.9, 0.5) 0.35s backwards; }
+@keyframes step { from { opacity: 0; } }
+.step-in { animation: step 0.3s var(--ease-out); }
+
+input[type="range"].focus-slider { appearance: none; height: 3rem; width: 100%; background: linear-gradient(var(--color-ink), var(--color-ink)) center / 100% 3px no-repeat; cursor: grab; }
+input[type="range"].focus-slider::-webkit-slider-thumb { appearance: none; width: 2.5rem; height: 2.5rem; border-radius: 3px; background: var(--color-stamp); border: 0.5rem solid white; box-shadow: 0 0 0 2px var(--color-stamp); }
+input[type="range"].focus-slider::-moz-range-thumb { width: 1.5rem; height: 1.5rem; border-radius: 3px; background: var(--color-stamp); border: 0.5rem solid white; box-shadow: 0 0 0 2px var(--color-stamp); }
+
+@media (prefers-reduced-motion: reduce) {
+  *, ::before, ::after { animation-duration: 0.01ms !important; animation-delay: 0s !important; transition-duration: 0.01ms !important; }
+}
+@media print {
+  .no-print, header, nav, footer, dialog { display: none !important; }
+  body { font-size: 11pt; }
+  [data-step][hidden] { display: block !important; }
+  [data-step] { break-inside: avoid; margin-top: 1rem; }
 }

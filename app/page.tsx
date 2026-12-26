@@ -1,69 +1,38 @@
-import Image from "next/image";
+import Link from "next/link";
+import { PublicHeader } from "@/components/bits";
+import { CounterStory, FocusDemo, HoldToLock } from "@/components/landing";
+import { current } from "@/lib/auth";
+import { CHECKED_ON, CONTACTS } from "@/lib/contacts";
 
-export default function Home() {
-  return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.tsx
-            </code>{" "}
-            file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
+const NUMBERS = [CONTACTS.ntc[0], CONTACTS.ncell[0], CONTACTS.police[0], CONTACTS.police[1]];
+
+export default async function Landing({ searchParams }: PageProps<"/">) {
+  const me = await current().catch(() => null); // the front page must load even if the database is down
+  const { deleted } = await searchParams;
+  const home = me ? (me.user.role === "official" ? "/desk" : "/home") : undefined;
+  return <>
+    <PublicHeader signedIn={home} />
+    <main id="main" className="flex-1 pt-3">
+      {deleted && <p className="wrap pb-3 font-semibold">Your account and documents are deleted.</p>}
+      <section className="lg:grid lg:grid-cols-2">
+        <div className="wrap flex flex-col justify-center py-8 lg:mr-0 lg:max-w-[36rem] lg:py-14 lg:pr-14">
+          <h1 className="sm:text-[3.5rem]!">Phone stolen? Lock the thief out.</h1>
+          <p className="mt-4 max-w-md text-lg text-mute">Your SIM, bank codes and ID photos went with it. Press SOS from any borrowed phone, or have someone you trust press it.</p>
+          <div className="mt-7 flex flex-wrap gap-2"><Link className="btn btn-alarm" href="/emergency">It&apos;s gone now</Link><Link className="btn btn-plain" href={home ?? "/join"}>Get ready before it happens</Link></div>
+          <h2 className="mt-12 text-lg!">Or call straight away</h2>
+          <ul className="ledger mt-2">{NUMBERS.map((c) => <li key={c.label}><a href={`tel:${c.number}`} className="flex min-h-13 items-center justify-between gap-4 pt-1 hover:bg-wash"><span className="leading-tight">{c.label}{!c.official && <span className="block text-sm text-mute">Not confirmed on their own site</span>}</span><span className="shrink-0 text-xl font-semibold text-stamp">{c.number}</span></a></li>)}</ul>
+          <p className="hint">Numbers checked {CHECKED_ON}.</p>
         </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
-      </main>
-    </div>
-  );
+        <HoldToLock />
+      </section>
+      <CounterStory />
+      <FocusDemo />
+      <section className="border-t border-line"><div className="wrap grid gap-8 py-16 sm:py-24 lg:grid-cols-[1fr_1.5fr] lg:gap-14">
+        <h2 className="sm:text-[2.125rem]!">What it can&apos;t do yet</h2>
+        <div className="max-w-xl"><p className="text-lg">Only your operator can block a SIM, and only your bank can freeze an account. None of them has joined, so their desks here are a demonstration. Always make the call too.</p>
+          <p className="mt-6 flex flex-wrap gap-x-8 gap-y-1">{[["/guide", "How to use AEGIS"], ["/privacy", "What we store"], ["/join", "Create account"]].map(([h, t]) => <Link key={h} className="link flex min-h-11 items-center" href={h}>{t}</Link>)}</p></div>
+      </div></section>
+    </main>
+    <footer className="border-t border-line"><p className="wrap py-6 text-mute">AEGIS is not a government service.</p></footer>
+  </>;
 }
