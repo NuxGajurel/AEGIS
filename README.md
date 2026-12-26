@@ -31,7 +31,9 @@ npm run build
 npm run test:e2e    # attacks the production build; needs the database: keep "npm run dev" or "npm run db" running
 ```
 
-## The Android app
+## The Android app (parked)
+
+The website does everything the demo needs. This app is an early test build and isn't needed.
 
 It lives in `android/`. It shows the website, and adds what a website can't do: ringing within a second or two when the family asks, answering with a key locked behind the fingerprint, locking the screen when SOS is pressed, and "Check with AEGIS" in the Share menu. It needs Android 10 or later, and asks for one device power only: locking the screen.
 

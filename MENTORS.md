@@ -2,18 +2,22 @@
 
 ## One sentence
 
-> Your brother messages: "Emergency, send Rs 50,000." It's his real account. **Is it really him?** AEGIS asks him on his own phone, and only his fingerprint can say yes.
+> Your brother messages: "Emergency, send Rs 50,000." It's his real account. **Is it really him?** AEGIS asks him outside the chat, and only he can say yes, with the fingerprint, face or PIN of his own phone.
 
 ## The 60-second demo
 
-You need two phones and the site online (see the README). Phone A is the family: open Sita's code from `/demo`. Phone B is Asha: the AEGIS app, signed in and set up.
+You need two phones and the site online (see the README). Nothing to install.
+
+- **Phone A, the family:** scan Sita's code on `/demo`.
+- **Phone B, Asha:** scan Asha's code, sign in, tap **Set up my fingerprint**. Do this before you go on stage, and **keep the page open**: the question appears by itself.
+- **Laptop:** Aama's page from `/demo`, on the big screen, so everyone sees it turn red.
 
 | Time | Do this | Say this |
 |---|---|---|
 | 0:00 | Hand phone A to a judge. Show the scam message on a slide or another phone. | "This is your sister Asha. She works in Qatar. It's her real account. **Would you send it?**" Wait for the answer. |
 | 0:15 | The judge types 50,000 and taps **Ask Asha**. | "You don't ask in the chat. The thief is in the chat." |
-| 0:20 | Phone B rings. Show the question. | "Asha's own phone asks her, wherever she is." |
-| 0:30 | Tap **No, it wasn't me**. The judge's phone turns red. | "It isn't Asha. And her mother's phone turned red too, in Nepali, before the thief wrote to her." |
+| 0:20 | The question appears on phone B. Show it. | "AEGIS asks Asha herself, wherever she is." |
+| 0:30 | Tap **No, it wasn't me**. The judge's phone and the big screen turn red. | "It isn't Asha. And her mother's page turned red too, in Nepali, before the thief wrote to her." |
 | 0:45 | Ask again. This time press **Yes** with the fingerprint. | "Yes needs her finger. A stolen password can't say it. And it's yes to this amount and this account only." |
 
 Practise it five times. **Backup:** the front page plays the same story in 3D with no phones and no accounts.
@@ -30,9 +34,9 @@ Open each link before you put a number on a slide. We found **no confirmed Nepal
 
 1. Asha adds her family. Each person gets a private link, in Nepali or English. They need no app and no account.
 2. A message asks for money. Sita opens her link, types the amount and account, and taps **Ask**.
-3. The question goes to Asha's own phone, not to the chat.
+3. The question goes to Asha through AEGIS, not through the chat.
 4. **No** is one tap. Every family phone shows the warning.
-5. **Yes** is a signature. Asha's phone holds a secret key that opens only with her fingerprint. It signs this question, amount and account. The server checks the signature.
+5. **Yes** is a signature. Asha's phone holds a secret key that opens only with her fingerprint, face or PIN. It signs this question, amount and account. The server checks the signature.
 6. **No answer** means "Don't send yet".
 
 ## Why it's different
@@ -53,7 +57,7 @@ We searched and found no app that does this. We may have missed one, so say "we 
 Once her fingerprint is set up, the password can't say yes. Adding another device needs the password, alerts Asha if she allowed notifications, and for a day the family sees "They added that phone today. Call."
 
 **What if the thief has her phone too?**
-They need her finger. If they add their own, Android destroys the key. And after SOS nobody can say yes at all.
+They need her fingerprint, face or phone PIN. If they know the PIN, they could say yes. That is why she or her trusted person presses SOS: after that nobody can say yes, and the family sees "Asha's phone was stolen".
 
 **What if someone forces her to say yes?**
 We can't stop that. For a large amount, call as well.
@@ -61,8 +65,8 @@ We can't stop that. For a large amount, call as well.
 **What if she says yes and the thief changes the account number?**
 The yes names the account Sita typed. A different account is a new question.
 
-**Why would she install it?**
-She does it for her mother, not for herself. Once, in about two minutes. On an iPhone the website is enough.
+**Why would she set it up?**
+She does it for her mother, not for herself. Once, on the website, with nothing to install.
 
 **How would it grow?**
 Every person who joins sends a link to the people who would pay for them. The family sees it work, and wants it the other way round too.
@@ -80,8 +84,10 @@ There are none. We store a question, an amount and an account number for 30 days
 
 - It can't get money back, and it doesn't stop a transfer. It gives a true answer before one.
 - The person being asked about must set it up **before** the thief arrives.
-- The Android app is a test build, tried on one phone. It isn't on the Play Store. There is no iPhone app; iPhones use the website.
-- The site trusts the app when it says its key needs a fingerprint. Checking the phone's hardware certificate is the next step.
+- It's a website. The question reaches Asha at once if the page is open or she allowed notifications. Otherwise it waits until she opens it, or an email tells her if a mail server is connected.
+- On an iPhone, notifications need the site added to the home screen first.
+- Passkeys can sync through her Google or Apple account. A thief who takes over that whole account, and gets past its own checks, could have the key.
+- An Android app that rings and locks the phone exists as an early test build. It isn't part of this pitch.
 - Warnings pop up on family phones only if they allowed them. Otherwise they see it when they open the link.
 - The Nepali text needs a native speaker's review.
 - The police, bank and operator desks in the code are simulated. They aren't part of this pitch.
@@ -96,7 +102,6 @@ Mention these only if asked. They support the main idea.
 | **Leaked-password check** | One leak opens many accounts. | Refuses leaked passwords when you join or reset. | Only 5 characters of a SHA-1 hash are sent. If the service is down, you can still continue. |
 | **Written complaint** | Victims don't know what to write. | Your report becomes a complaint with blanks for the payment details. | Uses only what you typed. Nothing is sent for you. |
 | **SOS button** | Victims face many separate calls and forms. | One hold signs out devices, ends shared links, reports, and asks for the SIM and bank blocks. | One server function, `raiseSos`. A lock in the database means two presses make one report. |
-| **Phone lock** (Android app) | Signing out of AEGIS doesn't stop a thief using the bank app. | SOS locks the stolen phone's screen, so every app is behind the PIN. | Android's device admin, with only the "lock screen" power. While the screen is on, the phone asks AEGIS every 5 seconds. "Locked" is shown only after the phone reports it. |
 | **Trusted person** | You can't press a button on a phone you don't have. | A private link that presses SOS for you, then becomes their to-do list. | A 256-bit random link, looked up by its keyed hash. It can be cancelled. |
 | **Permission in advance** | Automatic must not mean without consent. | You agree once to what SOS may send. Without that, SOS only locks AEGIS. | A dated consent on the account, checked at each press. |
 | **Live tracker** | "Did anyone get it?" | Shows what's done, waiting, or needs you. After 10 minutes without an answer it tells you not to wait. | The page asks the server for changes every 8 seconds. |
@@ -121,12 +126,10 @@ Mention these only if asked. They support the main idea.
 | three.js | The 3D models, drawn in code | No downloaded models. It loads only near the screen, and never on the emergency page. |
 | sharp | Reads, cleans and watermarks photos | Re-encoding removes GPS location |
 | WebAuthn (SimpleWebAuthn) | Fingerprint, face or PIN answers in any browser, iPhone too | The open standard behind passkeys |
-| Android Keystore | The app's own answer key | It lives in the phone's secure hardware and signs only after a fingerprint |
 | web-push | Warnings on family phones | A web standard, with no tracking service of ours |
 | zod | Checks every form on the server | Never trust the browser |
 | nodemailer | Email codes and SOS emails | Works with any mail provider |
 | qrcode | Setup code for two-step sign-in | |
-| Kotlin, with no added libraries | The Android app | Ringing at once and locking a screen need a real app. The rest of the app shows the website. |
 | Node's built-in crypto | Encryption and password hashing | No home-made cryptography |
 | Anek Devanagari, Mukta | Fonts with proper Nepali | |
 

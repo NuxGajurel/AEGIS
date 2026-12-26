@@ -12,7 +12,7 @@ const rows = [
   ["Document photos", "So you still have a copy", "You, people you give a link to, and one official for 10 minutes if you give them a counter code."],
   ["SIM number and security code", "To read to your operator", "You. The operator desk sees the number, not the code, if you ask for a block."],
   ["Phone name and IMEI", "For a police report", "You"],
-  ["Phones with the AEGIS app", "To ring when your family asks, and to lock if stolen", "You. We store the phone's model, whether it has a screen lock, and when it was last online. Never its location, messages or other apps. Your trusted person sees the model and whether it locked."],
+  ["Phones with the test Android app", "Only if you use it: to ring when your family asks, and to lock if stolen", "You. We store the phone's model, whether it has a screen lock, and when it was last online. Never its location, messages or other apps. Your trusted person sees the model and whether it locked."],
   ["List of accounts", "So you don't forget one", "You. The bank desk sees your name, bank and wallet names and usernames, if you ask for a freeze."],
   ["Your trusted person", "So someone can press SOS for you", "You. After SOS, the coordination desk sees their name and number. They see your first name, the stolen number and which steps are done."],
   ["Messages you check for scams", "Not stored", "Nobody. They are read in your browser and never sent to us."],
